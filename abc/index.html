@@ -104,6 +104,7 @@ h1 b{color:var(--momo2)}
 .pcard small{font-size:15px;font-weight:700}.pcard.later{background:#ffffff80;box-shadow:none}
 .who{font-size:min(5vw,24px);font-weight:800;border-radius:99px;padding:6px 20px;background:var(--sun)}.who.teacher{background:#FFB9A0}.who.friend{background:#B9D3FF}
 h2.who{display:table;margin:22px auto 12px}
+.micmsg{font-size:15px;font-weight:700;background:var(--card);border-radius:14px;padding:8px 16px;text-align:center}
 .ko{font-size:min(6vw,32px);font-weight:800;background:var(--card);border-radius:20px;padding:8px 20px}
 /* 부모 */
 .parent{background:var(--card);position:absolute;inset:0;z-index:20;overflow-y:auto;touch-action:pan-y;padding:calc(env(safe-area-inset-top) + 18px) 20px 50px;font-size:16px;line-height:1.55}
@@ -123,8 +124,8 @@ h2.who{display:table;margin:22px auto 12px}
 <body>
 <div id="ground"></div>
 <main id="app"></main>
-<script src="data.js?v=6"></script>
-<script src="audio.js?v=5"></script>
+<script src="data.js?v=7"></script>
+<script src="audio.js?v=6"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s), app = $('#app');
@@ -312,7 +313,8 @@ async function meet(c, isNew){
     } catch(e){ rej(e); } busy = false;
   }));
   poke(say('k_tap'));
-  await all; await wait(300); await say('k_say', 100); await sound(); await wait(1300); await sound(); await wait(900);
+  await all; await wait(300); w.remove(); const bot = el('<div class="row" style="min-height:118px"></div>'); row.replaceWith(bot);
+  poke(say('k_mic', 200, 'p_'+c, 300, 'p_'+c)); replay = sound; await micTurn(top, bot, 'p_'+c);
   fx.yes(); await say(cheer());
 }
 
@@ -459,23 +461,38 @@ async function blend(){
 }
 
 // 아이 목소리는 이 기기 안에서만 잠깐 쓰고 저장하거나 보내지 않는다
-let micOff = false;
 async function record(ms, started){
   try { navigator.audioSession.type = 'play-and-record'; } catch {}
   let st; try {
     st = await navigator.mediaDevices.getUserMedia({audio:true}); const r = new MediaRecorder(st), bits = []; r.ondataavailable = e => bits.push(e.data);
     const end = new Promise(x => r.onstop = x); r.start(); started(); await new Promise(x=>setTimeout(x,ms)); r.stop(); await end;
     const data = await new Blob(bits,{type:r.mimeType}).arrayBuffer(); return await new Promise((a,b)=>ctx.decodeAudioData(data,a,b));
-  } finally { st?.getTracks().forEach(t=>t.stop()); try { navigator.audioSession.type = 'playback'; } catch {} }
+  } finally { st?.getTracks().forEach(t=>t.stop()); try { navigator.audioSession.type = 'playback'; } catch {}
+    if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(x=>setTimeout(x,600))]).catch(()=>{}); }
 }
-// 마이크를 누르고 말하면 아이 목소리를 그대로 들려주고, 이어서 원래 소리를 들려준다
+// 마이크를 누르고 말하면 아이 목소리를 그대로 들려주고, 이어서 원래 소리를 들려준다.
+// 몇 번이든 다시 말할 수 있고, 한 번 말하고 나면 다음 버튼이 커지며 반짝인다.
 async function micTurn(m, bot, key){
-  const mic = el(`<button class="big mic in" style="width:118px;height:118px" aria-label="말하기">${I.mic}</button>`), nx = el(`<button class="rnd" aria-label="다음">${I.next}</button>`);
-  bot.append(mic, nx); const ok = guard();
-  await new Promise((res,rej) => { let busy = false; nx.onclick = () => { if (!busy) res(); };
-    mic.onclick = async () => { if (busy) return; busy = true; hush(); mic.style.opacity = .4;
-      try { const b = await record(key[0] === 's' ? 3000 : 2200, () => { mic.style.opacity = 1; mic.classList.add('rec'); }); ok(); mic.classList.remove('rec'); await wait(250); await playBuf(louder(b)); ok(); anim(m,'hop'); await say(300,key); res(); }
-      catch(e){ if (e === STOP) return rej(e); micOff = true; res(); } }; });
+  const mic = el(`<button class="big mic in" style="width:118px;height:118px" aria-label="말하기">${I.mic}</button>`), nx = el(`<button class="rnd" style="transition:.3s" aria-label="다음">${I.next}</button>`);
+  bot.append(mic, nx); const ok = guard(); let busy = false, over = false, calls = 0, t;
+  const nag = () => { clearTimeout(t); t = setTimeout(() => { try { ok(); } catch { return; } if (over || busy || calls >= 2) return; calls++; poke(say('k_mic', 250, key)); nag(); }, 9000); };
+  nag();
+  await new Promise((res,rej) => {
+    nx.onclick = () => { over = true; clearTimeout(t); hush(); res(); };
+    mic.onclick = async () => {
+      if (busy) return; busy = true; clearTimeout(t); hush(); mic.style.opacity = .4; nx.classList.remove('glow');
+      try {
+        const b = await record(key[0] === 's' ? 3000 : 2200, () => { mic.style.opacity = 1; mic.classList.add('rec'); }); ok(); if (over) return;
+        mic.classList.remove('rec'); await wait(250); if (over) return; await playBuf(louder(b)); ok(); if (over) return; if (m) anim(m,'hop');
+        await say(300, key); if (over) return; fx.yes(); Object.assign(nx.style, {width:'92px', height:'92px', background:'var(--sun)'}); nx.classList.add('glow');
+      } catch(e){
+        if (e === STOP) return rej(e); if (over) return;
+        mic.classList.remove('rec'); mic.style.opacity = 1; nx.classList.add('glow');
+        if (!bot.parentNode.querySelector('.micmsg')) bot.after(el('<div class="micmsg">부모님: 마이크가 꺼져 있어요. 아이패드 설정에서 이 앱(또는 Safari)의 마이크를 허용해 주세요.</div>'));
+      }
+      busy = false;
+    };
+  });
 }
 async function echo(){
   const fresh = WORDS[focus()], pool = known().filter(c=>c!==focus()).flatMap(c=>WORDS[c]), ws = shuffle(fresh).slice(0, pool.length ? 2 : 3).concat(shuffle(pool).slice(0,1));
@@ -483,9 +500,8 @@ async function echo(){
     frame(); const m = el(`<div>${momo('min(44vw,26vh)')}</div>`), pic = picBtn(w), bot = el('<div class="row"></div>');
     const mid = el('<div class="row"></div>'); mid.append(pic, el(wordArt(w[0]))); stage.append(m, mid, bot);
     const ask = () => say('w_'+w[0]); pic.onclick = () => poke(ask()); replay = ask;
-    if (!r) await say(micOff ? 'k_say' : 'k_echo', 150); await ask();
-    if (micOff){ await wait(1700); await ask(); await wait(1500); }
-    else await micTurn(m, bot, 'w_'+w[0]);
+    if (!r) await say('k_echo', 150); await ask();
+    await micTurn(m, bot, 'w_'+w[0]);
     fx.yes(); await say(cheer()); await wait(150);
   }
 }
@@ -508,9 +524,8 @@ async function phMeet(i, intro){
   stage.append(tag(i), pic, phraseArt(i), el(`<div class="ko">${PHRASES[i][2]}</div>`), bot);
   const ask = () => { anim(pic,'hop'); return say('s_'+i); }; replay = ask; pic.onclick = () => poke(ask());
   // 뜻 → 영어 → 첫소리 → 천천히 → 보통 빠르기
-  await say(...(intro ? ['k_school',250] : []), 'k_w'+PHRASES[i][4], 250, 'sk_'+i, 300); await ask(); await say(500, firstSound(i), 250, firstSound(i), 350, 'sl_'+i, 600, 's_'+i, 300, 'k_say');
-  const nx = el(`<button class="big in" style="width:104px;height:104px" aria-label="다음">${I.next}</button>`); bot.append(nx);
-  await new Promise(res => { nx.onclick = res; }); fx.yes(); await say(cheer());
+  await say(...(intro ? ['k_school',250] : []), 'k_w'+PHRASES[i][4], 250, 'sk_'+i, 300); await ask(); await say(500, firstSound(i), 250, firstSound(i), 350, 'sl_'+i, 600, 's_'+i, 300); poke(say('k_mic'));
+  await micTurn(pic, bot, 's_'+i); fx.yes(); await say(cheer());
 }
 async function phPick(list){
   for (const [r,i] of list.entries()){
@@ -519,14 +534,15 @@ async function phPick(list){
     const ask = () => say('s_'+i, 500, 'sl_'+i); poke(say(...(r ? [] : ['k_spick',200]), 's_'+i, 500, 'sl_'+i));
     const miss = await pick(bs, ws.indexOf(i), ask, ws.map(j=>'s_'+j)); miss ? P(i).no++ : P(i).ok++; save();
     spot.append(phraseArt(i)); await wait(300); await say('s_'+i, 250, 'sk_'+i, 150, cheer()); await wait(200);
+    if (r % 2 === 0){ row.remove(); const bot = el('<div class="row" style="min-height:118px"></div>'); spot.before(picP(i)); spot.after(bot); poke(say('k_mic', 200, 's_'+i)); await micTurn(null, bot, 's_'+i); }   // 맞힌 말을 바로 말해 본다
   }
 }
 async function phSay(list){
   for (const [r,i] of list.entries()){
     frame(); const m = el(`<div>${momo('min(44vw,26vh)')}</div>`), mid = el('<div class="row"></div>'), bot = el('<div class="row" style="min-height:118px"></div>'), pic = picP(i);
     mid.append(pic); stage.append(m, mid, phraseArt(i), bot); const ask = () => say('s_'+i); replay = ask; pic.onclick = () => poke(ask());
-    await say('sk_'+i, 250, ...(micOff ? [] : r ? [] : ['k_ssay',250]), 's_'+i);
-    if (micOff){ await wait(2200); await ask(); await wait(1800); } else await micTurn(m, bot, 's_'+i);
+    await say('sk_'+i, 250, ...(r ? [] : ['k_ssay',250]), 's_'+i);
+    await micTurn(m, bot, 's_'+i);
     fx.yes(); await say(r === list.length-1 ? 'k_brave' : cheer()); await wait(150);
   }
 }
@@ -539,7 +555,7 @@ function schoolPlan(){
   const old = draw(o.filter(i=>!nw.includes(i)), 2, i => (1 + Math.max(0, 3+P(i).no*2-P(i).ok)) * (gap(i) > 1 ? 4 : 1));
   S.ph.day = today(); save();
   const talk = nw.filter(i=>PHRASES[i][4] !== 'teacher').slice(0,2);
-  return [...nw.map((i,k)=>()=>phMeet(i, !k)), ()=>phPick(shuffle(nw).concat(old)), ()=>phSay(talk.length ? talk : nw.slice(0,1))];
+  return [...nw.map((i,k)=>()=>phMeet(i, !k)), ()=>phPick(shuffle(nw).concat(old)), ()=>phSay(talk.concat(draw(old, 1, ()=>1)))];
 }
 // 듣기: 틀어 두면 계속 반복한다. 한국어 뜻 → 영어 → 천천히 → 영어
 async function listen(){
