@@ -36,7 +36,27 @@ const CVC = [['tap','🚰','수도꼭지'],['pan','🍳','프라이팬'],['nap',
   ['run','🏃','달리다'],['hat','🎩','모자'],['hot','🥵','더운'],['hen','🐔','암탉'],['bed','🛏️','침대'],['bus','🚌','버스'],['bag','🎒','가방'],
   ['bat','🦇','박쥐'],['bug','🐛','벌레'],['leg','🦵','다리'],['log','🪵','통나무'],['lip','👄','입술'],['jet','🛩️','제트기'],['van','🚐','승합차'],
   ['web','🕸️','거미줄'],['box','📦','상자'],['fox','🦊','여우'],['six','6️⃣','여섯']];
+// 학교 말 [영어, 그림, 한국어, 첫소리를 배울 낱말]
+const SCHOOL = {
+  me:[['Help, please.','🥺','도와주세요.','Help'],['Bathroom, please.','🚽','화장실 가고 싶어요.','Bathroom'],['Water, please.','💧','물 주세요.','Water'],
+    ['I miss Mommy.','👩','엄마 보고 싶어요.','miss'],['It hurts.','🤕','아파요.','hurts'],['Can I play?','⚽','나도 같이 놀아도 돼?','play'],["I'm sad.",'😢','슬퍼요.','sad'],
+    ['Thank you.','💐','고마워요.','you'],["I'm hungry.",'😋','배고파요.','hungry'],["I don't know.",'🤷','잘 모르겠어요.',"don't"],['Stop, please.','🛑','하지 마세요.','Stop'],
+    ["I'm cold.",'🥶','추워요.','cold'],["I'm sorry.",'🙇','미안해요.','sorry'],["I'm done.",'✅','다 했어요.','done']],
+  teacher:[['Sit down.','🪑','앉으세요.','Sit'],['Line up.','🚶','줄 서세요.','Line'],['Come here.','🤗','이리 오세요.','Come'],['Listen.','👂','잘 들으세요.','Listen'],
+    ['Look.','👀','보세요.','Look'],['Stand up.','🧍','일어나세요.','Stand'],['Wash your hands.','🧼','손 씻으세요.','Wash'],['Snack time!','🍪','간식 시간이에요!','Snack'],
+    ['Clean up.','🧹','정리하세요.','Clean'],['Quiet, please.','🤫','조용히 해 주세요.','Quiet'],['Raise your hand.','✋','손을 드세요.','Raise'],['Open your book.','📖','책을 펴세요.','book'],
+    ['Lunch time!','🍱','점심시간이에요!','Lunch'],['Time to go home!','🏠','집에 갈 시간이에요!','home']],
+  friend:[['Hello!','👋','안녕!','Hello'],["Let's play!",'🛝','같이 놀자!','play'],["What's your name?",'📛','너는 이름이 뭐야?','name'],['Are you okay?','🫂','너 괜찮아?','you'],
+    ['My turn.','☝️','내가 할 차례야.','turn'],['Your turn.','👉','이제 너 할 차례야.','Your'],['Sit with me.','👬','나랑 같이 앉자.','Sit'],['Come on!','🏃','빨리 와!','Come'],
+    ['Good job!','👍','잘했어!','job'],['Do you like it?','😍','이거 마음에 들어?','like'],['Follow me.','👣','나를 따라와.','Follow'],["It's mine.",'🧸','이건 내 거야.','mine'],
+    ["Let's share.",'🍕','같이 나눠 쓰자.',"Let's"],['See you tomorrow!','🚌','내일 만나!','See']],
+};
+// 하루에 내 말·선생님 말·친구 말을 하나씩 배운다
+const PHRASES = SCHOOL.me.flatMap((m,i) => [[...m,'me'],[...SCHOOL.teacher[i],'teacher'],[...SCHOOL.friend[i],'friend']]);
 const SAY_KO = {
+  school:'이번에는 학교에서 듣는 말이야! 알면 학교가 더 재미있어!', spick:'잘 듣고, 맞는 그림을 눌러 봐.',
+  wme:'내가 이렇게 말하면 돼!', wteacher:'선생님이 이렇게 말해!', wfriend:'친구가 이렇게 말해!',
+  ssay:'이럴 때는, 영어로 뭐라고 할까? 마이크를 누르고 말해 봐!', brave:'정말 씩씩하다! 학교에서도 할 수 있어!',
   hi:'안녕! 나는 모모야. 나는 글자를 냠냠 먹는 걸 좋아해!',
   hi2:'우리 같이 놀자!', hi3:'배고파! 글자 먹고 싶어!',
   new:'오늘의 새 글자야!', meet:'이 글자 기억나?', tap:'그림을 하나씩 눌러 봐.', say:'따라 말해 봐!',
@@ -54,6 +74,7 @@ const STICKERS = [...'🦖🦕🐳🦈🐬🦭🐧🦉🦜🦩🦚🦄🐢🦋�
 // 글자 획 (따라 쓰기 순서 그대로). 100x155 칸, 밑줄 y=105
 const circ='M75 80 A25 25 0 0 0 25 80 A25 25 0 0 0 75 80', cw='M25 80 A25 25 0 0 1 75 80 A25 25 0 0 1 25 80';
 const STROKES = {
+  "'":['M50 18 L47 34'], '.':['M50 104 L50 105'], ',':['M51 103 L46 116'], '!':['M50 15 L50 78','M50 104 L50 105'], '?':['M30 36 A21 21 0 1 1 56 60 L50 78','M50 104 L50 105'],
   a:[circ,'M75 55 L75 105'], b:['M25 15 L25 105',cw], c:['M70 63 A26 26 0 1 0 70 97'], d:[circ,'M75 15 L75 105'],
   e:['M26 80 L74 80 A24 24 0 1 0 67 97'], f:['M70 24 A17 17 0 0 0 42 35 L42 105','M24 55 L62 55'],
   g:[circ,'M75 55 L75 118 A25 25 0 0 1 28 127'], h:['M26 15 L26 105','M26 79 A24 24 0 0 1 74 79 L74 105'],
@@ -77,4 +98,4 @@ const STROKES = {
   U:['M19 15 L19 74 A31 31 0 0 0 81 74 L81 15'], V:['M18 15 L50 105 L82 15'], W:['M8 15 L29 105 L50 30 L71 105 L92 15'],
   X:['M20 15 L80 105','M80 15 L20 105'], Y:['M18 15 L50 60','M82 15 L50 60 L50 105'], Z:['M22 15 L78 15 L22 105 L78 105'],
 };
-if (typeof module !== 'undefined') module.exports = {ORDER,WORDS,CVC,SAY_KO,SAY_EN,STROKES,STICKERS};
+if (typeof module !== 'undefined') module.exports = {PHRASES,ORDER,WORDS,CVC,SAY_KO,SAY_EN,STROKES,STICKERS};
