@@ -9,16 +9,22 @@ d=json.loads(subprocess.check_output(['node','-e',"const d=require(process.argv[
 subprocess.run([sys.executable,H+'/letter_sounds.py',T+'/ph'],check=True)
 KID=1.17   # 1이면 어른 목소리
 EN,KO='en-US-JennyNeural','ko-KR-SunHiNeural'
-jobs=[('n_'+c,EN,c.upper()+'.','-15%','+0Hz') for c in string.ascii_lowercase]
+jobs=[('n_'+c,EN,c.upper()+'.','-32%','+0Hz') for c in string.ascii_lowercase]
 jobs+=[('w_'+w,EN,w.capitalize()+'.','-18%','+0Hz') for w in sorted({x[0] for v in d['WORDS'].values() for x in v}|{x[0] for x in d['CVC']})]
 for i,x in enumerate(d['PHRASES']):
     jobs+=[(f's_{i}',EN,x[0],'-10%','+0Hz'),(f'sl_{i}',EN,x[0],'-38%','+0Hz'),(f'sk_{i}',KO,x[2],'-4%','+0Hz')]
+# 말하기 단계용은 v로 시작하고 audio-speak.js에 따로 담는다 (첫 화면이 빨리 뜨게)
+for n,L in (('2',d['TWO']),('3',d['SENT'])):
+    for i,x in enumerate(L):jobs+=[(f'v{n}_{i}',EN,x[0][0].upper()+x[0][1:]+('' if x[0][-1] in '.!?' else '.'),'-14%','+0Hz'),(f'vk{n}_{i}',KO,x[2],'-4%','+0Hz')]
+for i,x in enumerate(d['TALK']):jobs+=[(f'v5q_{i}',EN,x[0],'-8%','+0Hz'),(f'v5a_{i}',EN,x[1],'-14%','+0Hz'),(f'vk5_{i}',KO,x[3],'-4%','+0Hz')]
 jobs+=[('e_'+k,EN,t,'+0%','+0Hz') for k,t in d['SAY_EN'].items()]
 jobs+=[('k_'+k,KO,t,'-4%','+0Hz') for k,t in d['SAY_KO'].items()]
 # 이미 있는 소리는 그대로 두고 없는 것만 만든다 (모두 다시: --all)
 out={}
 if '--all' not in sys.argv:
-    out=json.loads(open(R+'/audio.js').read().strip()[len('window.AUDIO='):-1]);jobs=[j for j in jobs if j[0] not in out]
+    out=json.loads(open(R+'/audio.js').read().strip()[len('window.AUDIO='):-1])
+    if os.path.exists(R+'/audio-speak.js'):out.update(json.loads(open(R+'/audio-speak.js').read().strip()[len('Object.assign(AUDIO,'):-2]))
+    jobs=[j for j in jobs if j[0] not in out]
 async def fetch():
     sem=asyncio.Semaphore(4)
     async def one(k,v,t,r,p):
@@ -42,5 +48,6 @@ def add(k,w):
     m=T+'/o.m4a';subprocess.run(['afconvert','-f','m4af','-d','aac@24000','-b','48000',w,m],check=True);out[k]=base64.b64encode(open(m,'rb').read()).decode()
 for c in string.ascii_lowercase:'p_'+c in out or add('p_'+c,f'{T}/ph/{c}.wav')
 for j in jobs:add(j[0],tidy(j[0]))
-open(R+'/audio.js','w').write('window.AUDIO='+json.dumps(out)+';\n')
+open(R+'/audio.js','w').write('window.AUDIO='+json.dumps({k:v for k,v in out.items() if k[0]!='v'})+';\n')
+open(R+'/audio-speak.js','w').write('Object.assign(AUDIO,'+json.dumps({k:v for k,v in out.items() if k[0]=='v'})+');\n')
 print(len(out),'sounds',os.path.getsize(R+'/audio.js')//1024,'KB')

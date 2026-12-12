@@ -52,7 +52,28 @@ const SCHOOL = {
 };
 // 하루에 내 말·선생님 말·친구 말을 하나씩 배운다
 const PHRASES = SCHOOL.me.flatMap((m,i) => [[...m,'me'],[...SCHOOL.teacher[i],'teacher'],[...SCHOOL.friend[i],'friend']]);
+// 말하기 2단계: 두 낱말 [영어, 그림, 한국어]
+const TWO = [['red apple','🍎','빨간 사과'],['yellow banana','🍌','노란 바나나'],['green frog','🐸','초록 개구리'],['blue fish','🐟','파란 물고기'],
+  ['pink pig','🐷','분홍 돼지'],['brown bear','🐻','갈색 곰'],['white rabbit','🐰','하얀 토끼'],['purple grapes','🍇','보라색 포도'],['red car','🚗','빨간 자동차'],
+  ['orange fox','🦊','주황색 여우'],['green leaf','🍃','초록 잎'],['yellow lemon','🍋','노란 레몬'],['two dogs','🐶🐶','강아지 두 마리'],['three cats','🐱🐱🐱','고양이 세 마리'],
+  ['two balls','⚽⚽','공 두 개'],['three stars','⭐⭐⭐','별 세 개'],['two ducks','🦆🦆','오리 두 마리'],['three eggs','🥚🥚🥚','달걀 세 개'],['big elephant','🐘','큰 코끼리'],
+  ['little ant','🐜','작은 개미'],['my hat','🎩','내 모자'],['my bag','🎒','내 가방'],['my book','📖','내 책'],['cold milk','🥛','차가운 우유']];
+// 3단계: 짧은 문장
+const SENT = [['I see a dog.','🐶','강아지가 보여요.'],['I see a lion.','🦁','사자가 보여요.'],['I see a bus.','🚌','버스가 보여요.'],['I see the moon.','🌙','달이 보여요.'],
+  ['I like pizza.','🍕','피자가 좋아요.'],['I like apples.','🍎','사과가 좋아요.'],['I like cake.','🎂','케이크가 좋아요.'],['I like my mom.','👩','엄마가 좋아요.'],
+  ['I want juice.','🧃','주스 먹고 싶어요.'],['I want a cookie.','🍪','쿠키 먹고 싶어요.'],['I want a banana.','🍌','바나나 먹고 싶어요.'],['I want milk.','🥛','우유 먹고 싶어요.'],
+  ['I have a ball.','⚽','나는 공이 있어요.'],['I have a bag.','🎒','나는 가방이 있어요.'],['I have a robot.','🤖','나는 로봇이 있어요.'],['I have a book.','📖','나는 책이 있어요.'],
+  ['I can run.','🏃','나는 달릴 수 있어요.'],['I can swim.','🏊','나는 수영할 수 있어요.'],['I can dance.','💃','나는 춤출 수 있어요.'],['I can read.','📚','나는 읽을 수 있어요.'],
+  ["I'm happy.",'😊','나는 행복해요.'],["I'm five.",'🖐️','나는 다섯 살이에요.'],["I'm strong.",'💪','나는 힘이 세요.'],["I'm ready.",'🚀','나는 준비됐어요.']];
+// 5단계: 묻고 대답하기 [질문, 대답, 그림, 대답 뜻]
+const TALK = [['What is it?',"It's a dog.",'🐶','강아지예요.'],['What is it?',"It's a car.",'🚗','자동차예요.'],['What is it?',"It's a frog.",'🐸','개구리예요.'],['What is it?',"It's a hat.",'🎩','모자예요.'],
+  ['What color is it?',"It's red.",'🍎','빨간색이에요.'],['What color is it?',"It's yellow.",'🍌','노란색이에요.'],['What color is it?',"It's green.",'🐸','초록색이에요.'],
+  ['How many?','Two dogs!','🐶🐶','강아지 두 마리요!'],['How many?','Three stars!','⭐⭐⭐','별 세 개요!'],['How old are you?',"I'm five!",'🖐️','다섯 살이에요!'],
+  ['How are you?',"I'm good!",'😊','좋아요!'],['Are you okay?',"I'm okay.",'👌','괜찮아요.'],['Are you hungry?',"Yes, I'm hungry.",'😋','네, 배고파요.'],
+  ['Do you like pizza?','Yes, I do!','🍕','네, 좋아해요!'],['Can you run?','Yes, I can!','🏃','네, 할 수 있어요!'],['Do you want to play?',"Yes, let's play!",'⚽','응, 같이 놀자!'],
+  ['What do you want?','Juice, please.','🧃','주스 주세요.'],['What do you want?','Water, please.','💧','물 주세요.'],['Good morning!','Good morning!','🌞','좋은 아침이에요!'],['See you tomorrow!','Bye-bye!','👋','안녕, 잘 가!']];
 const SAY_KO = {
+  speak:'말하기 놀이야! 잘 듣고, 마이크를 누르고 크게 따라 말해 봐!', talk:'모모가 물어보면, 마이크를 누르고 대답해 줘!', quiz:'이제 셋을 섞어서 물어볼게! 잘 듣고 골라 봐!', what:'이건 영어로 뭐라고 할까? 마이크를 누르고 말해 봐!', quiet:'잘 안 들렸어. 조금 더 크게 말해 볼까?', splevel:'우와! 말을 정말 잘하네! 말하기 다음 단계로 올라가자!',
   school:'이번에는 학교에서 듣는 말이야! 알면 학교가 더 재미있어!', spick:'잘 듣고, 맞는 그림을 눌러 봐.',
   wme:'내가 이렇게 말하면 돼!', wteacher:'선생님이 이렇게 말해!', wfriend:'친구가 이렇게 말해!',
   mic:'마이크를 누르고, 따라 말해 봐!',
@@ -98,4 +119,4 @@ const STROKES = {
   U:['M19 15 L19 74 A31 31 0 0 0 81 74 L81 15'], V:['M18 15 L50 105 L82 15'], W:['M8 15 L29 105 L50 30 L71 105 L92 15'],
   X:['M20 15 L80 105','M80 15 L20 105'], Y:['M18 15 L50 60','M82 15 L50 60 L50 105'], Z:['M22 15 L78 15 L22 105 L78 105'],
 };
-if (typeof module !== 'undefined') module.exports = {PHRASES,ORDER,WORDS,CVC,SAY_KO,SAY_EN,STROKES,STICKERS};
+if (typeof module !== 'undefined') module.exports = {TWO,SENT,TALK,PHRASES,ORDER,WORDS,CVC,SAY_KO,SAY_EN,STROKES,STICKERS};
