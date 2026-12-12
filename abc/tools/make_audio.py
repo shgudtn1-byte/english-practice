@@ -1,0 +1,37 @@
+"""앱에 쓰는 모든 소리를 만들어 audio.js 한 파일로 묶는다 (Mac, 인터넷 필요).
+영어는 Jenny, 한국어는 선희 (edge-tts 신경망 음성).
+사용: ~/french-voice/venv/bin/python tools/make_audio.py   (numpy, edge-tts, imageio-ffmpeg)"""
+import asyncio,subprocess,json,tempfile,os,sys,base64,string,wave
+import numpy as np,edge_tts,imageio_ffmpeg
+H=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(H);T=tempfile.mkdtemp();FF=imageio_ffmpeg.get_ffmpeg_exe()
+d=json.loads(subprocess.check_output(['node','-e',"const d=require(process.argv[1]);console.log(JSON.stringify(d))",R+'/data.js']))
+subprocess.run([sys.executable,H+'/letter_sounds.py',T+'/ph'],check=True)
+EN,KO='en-US-JennyNeural','ko-KR-SunHiNeural'
+jobs=[('n_'+c,EN,c.upper()+'.','-15%','+0Hz') for c in string.ascii_lowercase]
+jobs+=[('w_'+w,EN,w.capitalize()+'.','-18%','+0Hz') for w in sorted({x[0] for v in d['WORDS'].values() for x in v}|{x[0] for x in d['CVC']})]
+jobs+=[('e_'+k,EN,t,'+0%','+0Hz') for k,t in d['SAY_EN'].items()]
+jobs+=[('k_'+k,KO,t,'-4%','+8Hz') for k,t in d['SAY_KO'].items()]
+async def fetch():
+    sem=asyncio.Semaphore(4)
+    async def one(k,v,t,r,p):
+        async with sem:
+            for a in range(5):
+                try: return await edge_tts.Communicate(t,v,rate=r,pitch=p).save(f'{T}/{k}.mp3')
+                except Exception:
+                    if a==4: raise
+                    await asyncio.sleep(1+a)
+    await asyncio.gather(*[one(*j) for j in jobs])
+asyncio.run(fetch())
+def tidy(k):  # 앞뒤 빈 소리를 잘라 바로 들리게 하고 크기를 맞춘다
+    w=f'{T}/{k}.wav';subprocess.run([FF,'-y','-loglevel','error','-i',f'{T}/{k}.mp3','-ar','24000','-ac','1',w],check=True)
+    f=wave.open(w);x=np.frombuffer(f.readframes(f.getnframes()),np.int16).astype(float);f.close()
+    e=np.array([np.sqrt(np.mean(x[i:i+240]**2)) for i in range(0,len(x)-240,240)]);on=np.where(e>e.max()*.012)[0]
+    x=x[max(0,on[0]-3)*240:(on[-1]+8)*240];x=x/np.abs(x).max()*26000;n=480;x[-n:]*=np.linspace(1,0,n)
+    f=wave.open(w,'wb');f.setparams((1,2,24000,0,'NONE',''));f.writeframes(x.astype(np.int16).tobytes());f.close();return w
+out={}
+def add(k,w):
+    m=T+'/o.m4a';subprocess.run(['afconvert','-f','m4af','-d','aac','-b','48000',w,m],check=True);out[k]=base64.b64encode(open(m,'rb').read()).decode()
+for c in string.ascii_lowercase:add('p_'+c,f'{T}/ph/{c}.wav')
+for j in jobs:add(j[0],tidy(j[0]))
+open(R+'/audio.js','w').write('window.AUDIO='+json.dumps(out)+';\n')
+print(len(out),'sounds',os.path.getsize(R+'/audio.js')//1024,'KB')

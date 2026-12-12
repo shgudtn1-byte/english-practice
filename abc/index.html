@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>냠냠 ABC</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="냠냠 ABC">
+<meta name="theme-color" content="#BFE6F5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--sky:#BFE6F5;--grass:#7CC66A;--grass2:#63B152;--ink:#20295C;--momo:#FF7A3D;--momo2:#E65E22;--sun:#FFCB2E;--sun2:#E0A800;--card:#FFFDF7;--vowel:#E0324B;--good:#2E9E5B;--pale:#DDEBF0}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:ui-rounded,"SF Pro Rounded","Apple SD Gothic Neo","Nunito","Noto Sans KR",sans-serif;color:var(--ink);background:var(--sky);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;position:fixed;inset:0}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:5px solid var(--ink);outline-offset:3px}
+#ground{position:fixed;left:-10%;right:-10%;bottom:-14vh;height:34vh;background:var(--grass);border-radius:50% 50% 0 0/60% 60% 0 0;border-top:10px solid var(--grass2)}
+#app{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 14px) max(14px,env(safe-area-inset-left))}
+.bar{display:flex;align-items:center;gap:12px;height:60px;flex:none;z-index:5}
+.rnd{width:58px;height:58px;border-radius:50%;background:var(--card);display:grid;place-items:center;flex:none;box-shadow:0 4px 0 #20295c2e}
+.rnd:active,.big:active,.pic:active{transform:translateY(4px);box-shadow:none}
+.rnd svg{width:32px;height:32px}
+.trail{flex:1;display:flex;justify-content:center;gap:12px}
+.trail i{width:34px;height:34px;border-radius:50%;background:#ffffff8c;border:4px solid #fff;display:grid;place-items:center;font-style:normal;font-size:20px;line-height:1}
+.trail i.now{background:var(--sun)}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;position:relative}
+.row{display:flex;justify-content:center;align-items:center;gap:min(4vw,28px);width:100%}
+.glyph{display:block;height:100%}
+.glyph path{fill:none;stroke:currentColor;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
+.v{color:var(--vowel)}
+.card{background:var(--card);border-radius:32px;box-shadow:0 6px 0 #20295c24}
+.pic{width:min(28vw,27vh,260px);height:min(28vw,27vh,260px);display:grid;place-items:center;font-size:min(17vw,17vh,165px);line-height:1;position:relative;transition:opacity .3s}
+.pic svg{width:78%;height:78%}
+.pic.seen{background:#E3F6DA}
+.pic.dim{opacity:.3}
+.hop{animation:hop .5s}
+.no{animation:no .45s}
+.glow{animation:glow .8s infinite alternate}
+@keyframes hop{40%{transform:translateY(-22px) scale(1.12)}}
+@keyframes no{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+@keyframes glow{to{box-shadow:0 0 0 12px var(--sun)}}
+@keyframes pop{from{transform:scale(.2);opacity:0}70%{transform:scale(1.12)}}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.in{animation:pop .4s both}
+.word{height:min(13vh,96px);display:flex;justify-content:center;gap:2px}
+.big{width:min(38vw,22vh,170px);height:min(38vw,22vh,170px);border-radius:50%;background:var(--sun);box-shadow:0 9px 0 var(--sun2);display:grid;place-items:center}
+.big svg{width:52%;height:52%}
+.play{animation:bob 1.6s infinite}
+.momo{display:block;overflow:visible}
+.momo .open{display:none}.momo.eat .open{display:block}.momo.eat .shut{display:none}
+.momo.talk .open{animation:talk .28s infinite;display:block}.momo.talk .shut{display:none}
+@keyframes talk{50%{transform:scaleY(.35)}}
+.momo .open{transform-origin:100px 128px}
+.momo .lid{animation:blink 4s infinite;transform-origin:100px 80px}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+/* 홈 */
+h1{font-size:min(13vw,8vh,76px);font-weight:900;letter-spacing:-.03em;line-height:1}
+h1 b{color:var(--momo2)}
+.stars{font-size:min(10vw,46px);display:flex;gap:8px}.stars span{filter:grayscale(1) opacity(.35)}.stars span.on{filter:none}
+.home .pill{background:var(--card);border-radius:28px;height:84px;padding:0 26px;display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;box-shadow:0 5px 0 #20295c2e}
+.pill em{font-style:normal;font-size:40px}
+/* 글자판·스티커 */
+.scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 4px 30px;touch-action:pan-y;width:100%;max-width:900px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(92px,15vw,124px),1fr));gap:12px}
+.cell{height:clamp(104px,14vw,124px);display:flex;align-items:center;justify-content:center;padding:14px 4px}
+.cell.later .v{color:inherit}
+.cell.later{background:#ffffff80;box-shadow:none;color:#6F86A3}
+.st{height:92px;display:grid;place-items:center;font-size:54px;line-height:1}
+.st.q{background:#ffffff70;box-shadow:none;font-size:34px;font-weight:900;color:#7B97AE}
+/* 풍선 */
+.field{position:absolute;inset:0;overflow:hidden}
+.bal{position:absolute;left:0;top:0;will-change:transform;touch-action:none}
+.bal svg{width:100%;height:100%;display:block;overflow:visible}
+.burst{position:absolute;font-size:70px;pointer-events:none;animation:burst .5s both}
+@keyframes burst{to{transform:scale(2);opacity:0}}
+/* 쓰기 */
+.trace{touch-action:none;width:min(92vw,62vh);height:min(72vh,140vw);max-height:100%}
+.trace svg{width:100%;height:100%;overflow:visible;touch-action:none}
+.tile{width:min(26vw,150px);height:min(34vw,190px);display:grid;place-items:center;padding:12px 4px;transition:margin .4s}
+.tile.lit{background:var(--sun)}
+.joined .tile{margin:0 -10px}
+.mic{background:var(--momo);box-shadow:0 9px 0 var(--momo2);color:#fff}
+.mic.rec{animation:glow .4s infinite alternate}
+.gift{font-size:min(24vw,130px);line-height:1;animation:bob 1.4s infinite}
+.conf{position:fixed;top:-60px;font-size:34px;pointer-events:none;animation:fall 2.4s linear both;z-index:9}
+@keyframes fall{to{transform:translateY(112vh) rotate(500deg)}}
+.fly{position:fixed;z-index:8;transition:transform .45s cubic-bezier(.5,-.3,.7,1);pointer-events:none;line-height:1}
+/* 부모 */
+.parent{background:var(--card);position:absolute;inset:0;z-index:20;overflow-y:auto;touch-action:pan-y;padding:calc(env(safe-area-inset-top) + 18px) 20px 50px;font-size:16px;line-height:1.55}
+.parent>div{max-width:640px;margin:0 auto}
+.parent h2{font-size:26px;margin-bottom:4px}.parent h3{font-size:18px;margin:26px 0 8px}
+.parent .btn{background:var(--ink);color:#fff;border-radius:14px;padding:13px 18px;font-weight:700;margin:4px 6px 4px 0}
+.parent .btn.sub{background:var(--pale);color:var(--ink)}
+.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+.lv button{background:var(--pale);border-radius:12px;padding:8px 4px;text-align:center;font-weight:800;font-size:20px}
+.lv small{display:block;font-size:12px;font-weight:600}
+.lv .l1{background:#FFD9D2}.lv .l2{background:#FFEDB5}.lv .l3{background:#CDEFC4}
+.week{display:flex;gap:8px}.week div{flex:1;text-align:center;background:var(--pale);border-radius:12px;padding:8px 2px;font-size:13px}.week b{display:block;font-size:20px}
+@media (max-height:520px){.bar{height:48px}.rnd{width:46px;height:46px}.home .pill{height:56px;font-size:17px}.pill em{font-size:26px}}
+@media (prefers-reduced-motion:reduce){.play,.gift{animation:none}}
+</style>
+</head>
+<body>
+<div id="ground"></div>
+<main id="app"></main>
+<script src="data.js"></script>
+<script src="audio.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), app = $('#app');
+const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+const rnd = n => Math.floor(Math.random()*n);
+const shuffle = a => { a = [...a]; for (let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const today = () => new Date().toLocaleDateString('sv');
+
+/* ---------- 저장 ---------- */
+const KEY = 'yum-abc-v1';
+const blank = () => ({opened:0, lastNew:'', letters:{}, words:{}, days:{}, stickers:[]});
+let S = blank();
+try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)||'{}')); } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const L = c => S.letters[c] || (S.letters[c] = {st:0, ok:0, no:0, day:''});
+const known = () => ORDER.slice(0, S.opened);
+function mark(c, ok){ const l = L(c); if (ok){ l.ok++; l.st = Math.min(5, l.st+1); } else { l.no++; l.st = Math.max(0, l.st-1); } l.day = today(); save(); }
+function markWord(w, ok){ const x = S.words[w] || (S.words[w] = {ok:0,no:0}); ok ? x.ok++ : x.no++; save(); }
+// 약한 글자, 오래 안 본 글자, 오늘의 글자가 더 자주 나온다
+function weight(c){
+  const l = L(c), days = l.day ? Math.min(10, Math.round((new Date(today())-new Date(l.day))/864e5)) : 5;
+  return 1 + (5-l.st)*1.5 + days*.8 + (c === known().at(-1) ? 5 : 0);
+}
+function draw(pool, n, w){
+  pool = [...pool]; const out = [];
+  while (out.length < n && pool.length){
+    let r = Math.random()*pool.reduce((s,x)=>s+w(x),0), i = 0;
+    while (i < pool.length-1 && (r -= w(pool[i])) > 0) i++;
+    out.push(pool.splice(i,1)[0]);
+  }
+  return out;
+}
+// 글자가 적을 때는 같은 글자를 섞어 n번 채운다
+function targets(n, pool = known()){ let o = []; while (o.length < n) o = o.concat(draw(pool, n-o.length, weight)); return o; }
+const same = (a,b) => a === b || ('ckq'.includes(a) && 'ckq'.includes(b)) || ('sx'.includes(a) && 'sx'.includes(b));
+function others(c, n){
+  const ok = x => !same(x,c), a = shuffle(known().filter(ok));
+  return a.concat(shuffle(ORDER.slice(S.opened, S.opened+6).filter(ok)), shuffle(ORDER.filter(ok))).filter((x,i,r)=>r.indexOf(x)===i).slice(0,n);
+}
+
+/* ---------- 소리 ---------- */
+let ctx, bufs = {}, cur = null;
+function unlock(){
+  if (!ctx){
+    ctx = new (window.AudioContext||window.webkitAudioContext)();
+    try { navigator.audioSession.type = 'playback'; } catch {}   // 무음 스위치가 켜져 있어도 들리게
+  }
+  if (ctx.state !== 'running') ctx.resume();
+}
+document.addEventListener('pointerdown', unlock, true);
+document.addEventListener('pointerup', unlock, true);
+async function buf(k){
+  if (bufs[k]) return bufs[k];
+  const s = atob(AUDIO[k]), u = new Uint8Array(s.length); for (let i=0;i<s.length;i++) u[i]=s.charCodeAt(i);
+  return bufs[k] = await new Promise((r,j)=>ctx.decodeAudioData(u.buffer, r, j));
+}
+let talkId = 0;   // 새 소리가 시작되면 앞의 말은 이어지지 않는다
+function cut(){ if (cur){ try { cur.stop(); } catch {} cur = null; } }
+function hush(){ talkId++; cut(); document.querySelectorAll('.momo').forEach(m=>m.classList.remove('talk')); }
+async function playBuf(b, rate=1){
+  cut(); const n = ctx.createBufferSource(); n.buffer = b; n.playbackRate.value = rate; n.connect(ctx.destination); cur = n; n.start();
+  // 소리 장치가 멈춰 있어도 놀이가 멈추지 않게 시간 제한을 둔다
+  await new Promise(r => { n.onended = r; setTimeout(r, b.duration/rate*1000+250); }); if (cur === n) cur = null;
+}
+function tone(f, t, d, type='sine', g=.16, to){
+  if (!ctx) return; const o = ctx.createOscillator(), v = ctx.createGain(), n = ctx.currentTime+t;
+  o.type = type; o.frequency.setValueAtTime(f,n); if (to) o.frequency.exponentialRampToValueAtTime(to,n+d);
+  v.gain.setValueAtTime(g,n); v.gain.exponentialRampToValueAtTime(.001,n+d); o.connect(v).connect(ctx.destination); o.start(n); o.stop(n+d);
+}
+const fx = {
+  pop(){ tone(500,0,.12,'square',.08,120); }, yes(){ [660,880,1175].forEach((f,i)=>tone(f,i*.08,.22)); },
+  no(){ tone(230,0,.25,'triangle',.16,150); }, chomp(){ [0,.14,.28].forEach(t=>tone(190,t,.09,'sawtooth',.1,70)); },
+  win(){ [523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.11,.4)); }, tick(){ tone(1200,0,.05,'sine',.07); }
+};
+
+/* ---------- 흐름: 화면을 떠나면 진행 중인 놀이는 모두 멈춘다 ---------- */
+const STOP = Symbol('stop'); let gen = 0;
+function guard(){ const g = gen; return () => { if (g !== gen) throw STOP; }; }
+async function wait(ms){ const ok = guard(); await new Promise(r=>setTimeout(r,ms)); ok(); }
+async function say(...keys){   // 다른 말에 끊기면 false
+  hush(); const ok = guard(), id = talkId, face = on => document.querySelectorAll('.momo').forEach(m=>m.classList.toggle('talk', on));
+  for (const k of keys){
+    if (typeof k === 'number') await wait(k);
+    else { const b = await buf(k); ok(); if (id !== talkId) return false; face(true); await playBuf(b); ok(); if (id === talkId) face(false); }
+    if (id !== talkId) return false;
+  }
+  return true;
+}
+const run = fn => { gen++; hush(); Promise.resolve().then(fn).catch(e => { if (e !== STOP) { console.error(e); if (gen) home(); } }); };
+const poke = p => p.catch(e => { if (e !== STOP) console.error(e); });
+const cheer = () => ['e_yes','e_great','e_awesome','e_good','e_did'][rnd(5)];
+
+/* ---------- 그림 ---------- */
+const vowel = c => 'aeiou'.includes(c.toLowerCase());
+const box = {};
+function bounds(c){
+  if (box[c]) return box[c];
+  const s = el(`<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;visibility:hidden" viewBox="0 0 100 155"><g>${STROKES[c].map(d=>`<path d="${d}"/>`).join('')}</g></svg>`);
+  document.body.append(s); const b = s.firstChild.getBBox(); s.remove(); return box[c] = {x:b.x-11, w:b.width+22};
+}
+function glyph(c, cls=''){ const b = bounds(c); return `<svg class="glyph ${vowel(c)?'v':''} ${cls}" viewBox="${b.x} 4 ${b.w} 146" aria-label="${c}">${STROKES[c].map(d=>`<path d="${d}"/>`).join('')}</svg>`; }
+const wordArt = w => `<div class="word">${[...w].map(c => STROKES[c] ? glyph(c) : '<svg class="glyph" viewBox="0 4 50 146"><path d="M12 80 L38 80"/></svg>').join('')}</div>`;
+const ART = {
+  '@igloo':'<svg viewBox="0 0 100 100"><path d="M8 82A42 48 0 0 1 92 82Z" fill="#E9F7FF" stroke="#5E9CC4" stroke-width="4"/><path d="M14 60H86M26 42H74M50 34V42M34 42V60M66 42V60M24 60V82M78 60V82" stroke="#5E9CC4" stroke-width="3" fill="none"/><path d="M33 82V74A17 17 0 0 1 67 74V82Z" fill="#2B4A78" stroke="#5E9CC4" stroke-width="4"/></svg>',
+  '@zigzag':'<svg viewBox="0 0 100 100"><path d="M8 66L26 32L44 66L62 32L80 66L92 42" fill="none" stroke="#8A3FD1" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const art = p => ART[p] || p;
+const momo = (size, cls='') => `<svg class="momo ${cls}" style="width:${size};height:${size}" viewBox="0 0 200 200" aria-label="모모">
+<path d="M52 42Q40 8 62 14Q76 22 76 40ZM148 42Q160 8 138 14Q124 22 124 40Z" fill="#FFCB2E"/>
+<ellipse cx="66" cy="186" rx="24" ry="11" fill="#E65E22"/><ellipse cx="134" cy="186" rx="24" ry="11" fill="#E65E22"/>
+<path d="M100 28C160 28 184 76 182 122C180 166 148 184 100 184C52 184 20 166 18 122C16 76 40 28 100 28Z" fill="#FF7A3D"/>
+<ellipse cx="100" cy="146" rx="50" ry="34" fill="#FFA067"/>
+<g class="lid"><circle cx="72" cy="80" r="23" fill="#fff"/><circle cx="128" cy="80" r="23" fill="#fff"/><circle cx="76" cy="83" r="12" fill="#20295C"/><circle cx="124" cy="83" r="12" fill="#20295C"/><circle cx="80" cy="78" r="4" fill="#fff"/><circle cx="128" cy="78" r="4" fill="#fff"/></g>
+<path class="shut" d="M76 120Q100 144 124 120" fill="none" stroke="#20295C" stroke-width="7" stroke-linecap="round"/>
+<g class="open"><ellipse cx="100" cy="134" rx="38" ry="28" fill="#7A1730"/><ellipse cx="100" cy="150" rx="22" ry="11" fill="#FF8DA1"/><path d="M80 111L88 124L96 108ZM104 108L112 124L120 111Z" fill="#fff"/></g></svg>`;
+const I = {
+  home:'<svg viewBox="0 0 24 24"><path d="M3 12L12 4L21 12M6 10V20H18V10" fill="none" stroke="#20295C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  ear:'<svg viewBox="0 0 24 24"><path d="M3 9V15H7L12 19V5L7 9Z" fill="#20295C"/><path d="M15.5 9A4 4 0 0 1 15.5 15M18 6A8 8 0 0 1 18 18" fill="none" stroke="#20295C" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  play:'<svg viewBox="0 0 24 24"><path d="M7 4L20 12L7 20Z" fill="#20295C" stroke="#20295C" stroke-width="3" stroke-linejoin="round"/></svg>',
+  mic:'<svg viewBox="0 0 24 24"><rect x="8.5" y="2" width="7" height="12" rx="3.5" fill="#fff"/><path d="M5 11A7 7 0 0 0 19 11M12 18V22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  next:'<svg viewBox="0 0 24 24"><path d="M5 12H19M13 6L19 12L13 18" fill="none" stroke="#20295C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  gear:'<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.4" fill="#20295C"/><circle cx="17" cy="10" r="2.6" fill="#20295C"/><path d="M2 20C2 11 14 11 14 20ZM15 20C15 17 14.5 15.5 14 14.8C18 13 22 15.5 22 20Z" fill="#20295C"/></svg>'
+};
+function confetti(){ for (let i=0;i<16;i++){ const c = el(`<div class="conf" style="left:${rnd(100)}vw;animation-delay:${Math.random()*.7}s">${['⭐','🎉','🟡','🔵','💛'][rnd(5)]}</div>`); document.body.append(c); setTimeout(()=>c.remove(),3400); } }
+function anim(n, c){ n.classList.remove(c); void n.offsetWidth; n.classList.add(c); if (c !== 'glow') setTimeout(()=>n.classList.remove(c),520); }
+
+/* ---------- 놀이 화면 ---------- */
+let stage, replay = null, trailN = 0, trailI = 0;
+function frame(){
+  app.innerHTML = ''; app.className = '';
+  const bar = el(`<div class="bar"><button class="rnd" aria-label="집으로">${I.home}</button><div class="trail">${Array.from({length:trailN},(_,i)=>`<i class="${i===trailI?'now':''}">${i<trailI?'⭐':''}</i>`).join('')}</div><button class="rnd" aria-label="다시 듣기">${I.ear}</button></div>`);
+  const [h,,e] = bar.children; h.onclick = home; e.onclick = () => { if (replay) poke(replay()); };
+  stage = el('<section class="stage"></section>'); app.append(bar, stage);
+}
+// 고르기: 맞을 때까지. 틀리면 그 그림의 소리를 들려주고, 두 번 틀리면 정답이 반짝인다.
+function pick(nodes, right, ask, heard){
+  const ok = guard(); replay = ask;
+  return new Promise((res, rej) => {
+    let miss = 0, busy = false, t;
+    const nag = () => { clearTimeout(t); t = setTimeout(() => { try { ok(); } catch { return; } if (!busy && !cur) poke(ask()); nag(); }, 9000); };
+    nag();
+    nodes.forEach((n,i) => n.onclick = async () => {
+      if (busy) return; busy = true; nag(); hush();
+      try {
+        if (i === right){ clearTimeout(t); replay = null; nodes.forEach((m,j)=>{ m.onclick = null; m.classList.remove('glow'); if (j!==i) m.classList.add('dim'); }); fx.yes(); anim(n,'hop'); return res(miss); }
+        miss++; fx.no(); anim(n,'no'); await wait(350); if (heard) await say(heard[i], 250);
+        if (miss >= 2) nodes[right].classList.add('glow');
+        if (miss === 1) await say('k_again'); await ask();
+      } catch(e){ if (e === STOP) rej(e); else console.error(e); }
+      busy = false;
+    });
+  });
+}
+const picBtn = w => el(`<button class="pic card in" aria-label="${w[0]}">${art(w[1])}</button>`);
+
+async function meet(c, isNew){
+  frame();
+  const ends = c === 'x', top = el(`<button class="row" style="height:min(34vh,270px)" aria-label="${c}">${glyph(c.toUpperCase(),'in')}${glyph(c,'in')}</button>`);
+  const row = el('<div class="row"></div>'), w = el('<div class="word"></div>');
+  stage.append(top, w, row);
+  const sound = () => { anim(top,'hop'); return say('p_'+c); };
+  await say(isNew ? 'k_new' : 'k_meet', 200, 'n_'+c, 350); await sound(); await wait(350); await sound(); await wait(300);
+  top.onclick = () => poke(sound());
+  const ws = WORDS[c], bs = ws.map(picBtn); row.append(...bs); replay = () => say('k_tap');
+  const ok = guard(), seen = new Set(); let busy = false;
+  const all = new Promise((res,rej) => bs.forEach((b,i) => b.onclick = async () => {
+    if (busy) return; busy = true;
+    try {
+      ok(); hush(); anim(b,'hop'); b.classList.add('seen'); w.innerHTML = wordArt(ws[i][0]).replace(/^<div class="word">|<\/div>$/g,'');
+      const key = w.children[ends ? w.children.length-1 : 0]; key.style.color = 'var(--good)';
+      await (ends ? say('w_'+ws[i][0], 200, 'p_'+c, 200, 'w_'+ws[i][0]) : say('p_'+c, 150, 'p_'+c, 150, 'w_'+ws[i][0]));
+      seen.add(i); if (seen.size === 3) res();
+    } catch(e){ rej(e); } busy = false;
+  }));
+  poke(say('k_tap'));
+  await all; await wait(300); await say('k_say', 100); await sound(); await wait(1300); await sound(); await wait(900);
+  if (isNew){ S.opened++; S.lastNew = today(); } L(c).day = today(); save(); fx.yes(); await say(cheer());
+}
+
+async function traceOne(ch, demo){
+  stage.innerHTML = '';
+  const d = STROKES[ch], color = vowel(ch) ? 'var(--vowel)' : 'var(--ink)';
+  const wrap = el(`<div class="trace"><svg viewBox="-6 0 112 152">
+    <rect x="-6" y="0" width="112" height="150" rx="14" fill="#FFFDF7"/><path d="M0 15H100M0 105H100" stroke="#BFD6E2" stroke-width="1.5"/><path d="M0 55H100" stroke="#BFD6E2" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="15">${d.map(p=>`<path d="${p}" stroke="#DDE6EC"/>`).join('')}${d.map(p=>`<path class="ink" d="${p}" stroke="${color}"/>`).join('')}</g>
+    <text class="star" font-size="19" text-anchor="middle" dominant-baseline="central">⭐</text></svg></div>`);
+  stage.append(wrap);
+  const svg = wrap.firstChild, inks = [...svg.querySelectorAll('.ink')], star = svg.querySelector('.star'), ok = guard();
+  const lens = inks.map(p => p.getTotalLength());
+  const show = (k, at) => { inks[k].style.visibility = at > .3 ? '' : 'hidden'; inks[k].style.strokeDasharray = `${at} 9999`; const p = inks[k].getPointAtLength(at); star.setAttribute('x',p.x); star.setAttribute('y',p.y); };
+  inks.forEach((p,k)=>show(k,0)); show(0,0);
+  if (demo){
+    for (let k=0;k<d.length;k++){ const T = 300 + lens[k]*7, t0 = performance.now(); let f; do { await wait(16); f = Math.min(1,(performance.now()-t0)/T); show(k, f*lens[k]); } while (f < 1); await wait(120); }
+    await wait(300); inks.forEach((p,k)=>show(k,0)); show(0,0);
+  }
+  await new Promise((res) => {
+    let k = 0, at = 0, down = false;
+    const move = e => {
+      if (!down) return; const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      // 손가락 근처까지 선을 이어 준다 (아이 손에 맞춰 넉넉하게)
+      let best = -1; for (let s = at; s <= Math.min(lens[k], at+26); s += 1.5){ const p = inks[k].getPointAtLength(s); if (Math.hypot(p.x-q.x,p.y-q.y) < 17) best = s; }
+      if (best >= 0){ at = Math.max(at, best); show(k, at); }
+      if (best >= 0 && at >= lens[k]-5){
+        show(k, lens[k]); fx.tick(); down = false; k++; at = 0;
+        if (k === d.length){ star.remove(); svg.onpointerdown = svg.onpointermove = null; res(); } else show(k,0);
+      }
+    };
+    svg.onpointerdown = e => { down = true; try { svg.setPointerCapture(e.pointerId); } catch {} move(e); };
+    svg.onpointermove = move; svg.onpointerup = svg.onpointercancel = () => { down = false; };
+  });
+  ok(); fx.yes(); anim(wrap,'hop'); await say('n_'+ch.toLowerCase(), 150, 'p_'+ch.toLowerCase()); await wait(250);
+}
+async function trace(c, demo=true){
+  frame(); replay = () => say('p_'+c); const intro = say('k_trace'); poke(intro);
+  await traceOne(c, demo); poke(say('k_traceBig')); await traceOne(c.toUpperCase(), demo); await say(cheer());
+}
+
+const BCOL = ['#FF9FB2','#FFD45C','#8FD6A0','#A9B8F5','#FFB37A'];
+async function pop(){
+  const two = targets(2);
+  for (const [r,c] of two.entries()){
+    frame(); const f = el('<div class="field"></div>'); stage.append(f);
+    const ask = () => r === 0 && L(c).ok < 4 ? say('n_'+c, 200, 'p_'+c, 300, 'p_'+c) : say('p_'+c, 350, 'p_'+c); replay = ask;
+    if (!r) await say('k_pop', 200); await ask();
+    const W = f.clientWidth, H = f.clientHeight, lanes = W > 620 ? 5 : 3, lw = W/lanes, bw = Math.min(lw*.9, H*.3, 170), bh = bw*1.3, wrong = others(c, 3), ok = guard();
+    await new Promise((res, rej) => {
+      let hit = 0, miss = 0, busy = false, last = performance.now(), heard = last; const bs = [];
+      const setB = (b, y) => {
+        const lone = !bs.some(o => o !== b && o.c === c && o.y > -bh*.3);
+        b.c = lone || Math.random() < .35 ? c : wrong[rnd(wrong.length)]; b.y = y; b.x = b.lane*lw + (lw-bw)/2; b.sp = H/(7+Math.random()*2.5);
+        const g = bounds(b.c);
+        b.n.innerHTML = `<svg viewBox="0 0 100 130"><path d="M50 108Q58 118 50 130" fill="none" stroke="#20295C" stroke-width="2"/><path d="M50 4C80 4 96 28 94 54C92 82 68 100 50 106C32 100 8 82 6 54C4 28 20 4 50 4Z" fill="${BCOL[rnd(5)]}"/><ellipse cx="30" cy="30" rx="7" ry="12" fill="#fff" opacity=".6" transform="rotate(25 30 30)"/></svg><div style="position:absolute;inset:16% 0 27%;display:flex;justify-content:center">${glyph(b.c)}</div>`;
+      };
+      for (let i=0;i<lanes;i++){
+        const b = {lane:i, n:el(`<button class="bal" style="width:${bw}px;height:${bh}px"></button>`)}; bs.push(b); f.append(b.n); setB(b, H*(.3+.28*((i*2)%3)));
+        b.n.onpointerdown = async () => {
+          if (busy) return; heard = performance.now();
+          if (b.c === c){
+            fx.pop(); const s = el('<div class="burst">💥</div>'); s.style.left = b.x+bw/2-35+'px'; s.style.top = b.y+bh/3+'px'; f.append(s); setTimeout(()=>s.remove(),500);
+            hit++; if (hit >= 4){ busy = true; mark(c, miss === 0); return res(); }
+            setB(b, H+20+rnd(60)); poke(say('p_'+c));
+          } else { miss++; busy = true; fx.no(); try { await say('p_'+b.c, 300, 'k_again'); await ask(); } catch(e){ return rej(e); } busy = false; heard = performance.now(); }
+        };
+      }
+      const step = now => {
+        try { ok(); } catch(e){ return rej(e); } if (hit >= 4) return;
+        const dt = Math.min(.05,(now-last)/1000); last = now;
+        for (const b of bs){ if (!busy) b.y -= b.sp*dt; if (b.y < -bh) setB(b, H+10); b.n.style.transform = `translate(${b.x+Math.sin(now/600+b.lane)*6}px,${b.y}px)`; }
+        if (!busy && now-heard > 5000){ heard = now; poke(ask()); }
+        requestAnimationFrame(step);
+      }; requestAnimationFrame(step);
+    });
+    fx.yes(); await wait(250); await say(cheer(), 150);
+  }
+}
+
+async function feed(){
+  const cs = targets(4); let intro = '';
+  for (const c of cs){
+    frame(); const w = WORDS[c][rnd(3)], ws = shuffle([w, ...others(c,2).map(o => { const p = WORDS[o].filter(x => c !== 'x' || !x[0].endsWith('x')); return p[rnd(p.length)]; })]);
+    const m = el(`<div>${momo('min(62vw,40vh)')}</div>`), row = el('<div class="row"></div>'), bs = ws.map(picBtn), svg = m.firstChild;
+    stage.append(m, row);
+    const key = c === 'x' ? 'k_feedx' : 'k_feed', ask = () => say('p_'+c, 350, 'p_'+c);
+    row.append(...bs); const first = key !== intro; intro = key;
+    // 설명을 들으면서 바로 눌러도 된다
+    poke((async () => { if (!await say(...(first ? [key,200] : []), 'p_'+c, 350, 'p_'+c, 250)) return;
+      for (const [i,b] of bs.entries()){ anim(b,'hop'); if (!await say('w_'+ws[i][0], 150)) return; } await ask(); })());
+    const miss = await pick(bs, ws.indexOf(w), ask, ws.map(x=>'w_'+x[0])); mark(c, !miss); markWord(w[0], !miss);
+    await wait(350); svg.classList.add('eat');
+    const b = bs[ws.indexOf(w)], a = b.getBoundingClientRect(), z = svg.getBoundingClientRect(), fly = b.cloneNode(true);
+    fly.className = 'fly'; Object.assign(fly.style, {left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',fontSize:getComputedStyle(b).fontSize}); document.body.append(fly); b.style.visibility = 'hidden';
+    requestAnimationFrame(()=>requestAnimationFrame(()=> fly.style.transform = `translate(${z.left+z.width/2-a.left-a.width/2}px,${z.top+z.height*.67-a.top-a.height/2}px) scale(.25)`));
+    setTimeout(()=>fly.remove(), 480);
+    await wait(470); svg.classList.remove('eat'); fx.chomp(); anim(m,'hop'); await wait(450);
+    await say('e_yum', 100, 'p_'+c, 120, 'w_'+w[0]); await wait(200);
+  }
+}
+
+async function word(){
+  const pool = known().flatMap(c => WORDS[c].map(w => ({c,w})));
+  const ww = x => { const s = S.words[x.w[0]] || {ok:0,no:0}; return 1 + Math.max(0, 4+s.no*2-s.ok) + (x.c === known().at(-1) ? 3 : 0); };
+  const uniq = pool.filter((x,i)=>pool.findIndex(y=>y.w[0]===x.w[0])===i);
+  for (const [r,{c,w}] of draw(uniq, 4, ww).entries()){
+    frame(); const ds = others(c,2).map(o => { const p = WORDS[o].filter(x=>x[0]!==w[0]); return p[rnd(p.length)]; }), ws = shuffle([w,...ds]), bs = ws.map(picBtn), row = el('<div class="row"></div>');
+    const spot = el('<div class="word" style="height:min(16vh,120px)"></div>'); row.append(...bs); stage.append(el(`<div>${momo('min(40vw,24vh)')}</div>`), row, spot);
+    const ask = () => say('w_'+w[0], 450, 'w_'+w[0]); 
+    poke(say(...(r ? [] : ['k_word',150]), 'w_'+w[0], 450, 'w_'+w[0])); const miss = await pick(bs, ws.indexOf(w), ask, ws.map(x=>'w_'+x[0]));
+    markWord(w[0], !miss); if (miss) L(c).day = today(); spot.replaceWith(el(wordArt(w[0]))); await wait(300); await say('w_'+w[0], 200, cheer()); await wait(250);
+  }
+}
+
+async function pair(){
+  for (const [r,c] of targets(4).entries()){
+    frame(); const cs = shuffle([c, ...others(c,2)]), row = el('<div class="row"></div>');
+    const bs = cs.map(x => el(`<button class="tile card in">${glyph(x)}</button>`)); row.append(...bs);
+    stage.append(el(`<div class="card in" style="height:min(36vh,280px);padding:22px 34px">${glyph(c.toUpperCase())}</div>`), row);
+    const ask = () => say('n_'+c, 300, 'n_'+c); 
+    poke(say(...(r ? [] : ['k_pair',150]), 'n_'+c, 300, 'n_'+c)); const miss = await pick(bs, cs.indexOf(c), ask, cs.map(x=>'n_'+x)); mark(c, !miss);
+    await wait(350); await say('n_'+c, 150, 'p_'+c, 100, cheer()); await wait(150);
+  }
+}
+
+const canBlend = () => CVC.filter(w => [...w[0]].every(c => known().includes(c)));
+async function blend(){
+  const ws = draw(canBlend(), 3, w => { const s = S.words[w[0]] || {ok:0,no:0}; return 1 + Math.max(0,4+s.no*2-s.ok) + (w[0].includes(known().at(-1)) ? 4 : 0); });
+  for (const [r,w] of ws.entries()){
+    frame(); const cs = [...w[0]], ts = cs.map(c => el(`<button class="tile card in">${glyph(c)}</button>`)), row = el('<div class="row" style="gap:12px"></div>'), low = el('<div class="row" style="min-height:min(28vw,27vh,260px)"></div>');
+    row.append(...ts); stage.append(row, low); if (!r) poke(say('k_blend'));
+    replay = () => say('k_blend'); ts[0].classList.add('glow');
+    const ok = guard();
+    await new Promise((res,rej) => { let at = 0, busy = false; ts.forEach((t,i) => t.onclick = async () => {
+      if (busy || i !== at) return; busy = true; t.classList.remove('glow'); t.classList.add('lit'); anim(t,'hop');
+      try { await say('p_'+cs[i]); ok(); } catch(e){ return rej(e); } at++; busy = false; if (at === 3) res(); else ts[at].classList.add('glow'); }); });
+    row.classList.add('joined'); row.style.gap = '0'; await wait(350);
+    for (const i of [0,1,2]){ anim(ts[i],'hop'); await say('p_'+cs[i]); } await wait(150); await say('w_'+w[0]); await wait(250);
+    const ds = shuffle(CVC.filter(x => x[0] !== w[0] && x[0][0] !== w[0][0] && x[1] !== w[1])).slice(0,2), os = shuffle([w,...ds]), bs = os.map(picBtn); low.append(...bs);
+    const ask = () => say('w_'+w[0]); poke(say('k_which', 150, 'w_'+w[0]));
+    const miss = await pick(bs, os.indexOf(w), ask, os.map(x=>'w_'+x[0])); markWord(w[0], !miss); await wait(300); await say('w_'+w[0], 150, cheer()); await wait(200);
+  }
+}
+
+// 아이 목소리는 이 기기 안에서만 잠깐 쓰고 저장하거나 보내지 않는다
+let micOff = false;
+async function record(ms){
+  try { navigator.audioSession.type = 'play-and-record'; } catch {}
+  let st; try {
+    st = await navigator.mediaDevices.getUserMedia({audio:true}); const r = new MediaRecorder(st), bits = []; r.ondataavailable = e => bits.push(e.data);
+    const end = new Promise(x => r.onstop = x); r.start(); await new Promise(x=>setTimeout(x,ms)); r.stop(); await end;
+    const data = await new Blob(bits,{type:r.mimeType}).arrayBuffer(); return await new Promise((a,b)=>ctx.decodeAudioData(data,a,b));
+  } finally { st?.getTracks().forEach(t=>t.stop()); try { navigator.audioSession.type = 'playback'; } catch {} }
+}
+async function echo(){
+  const fresh = WORDS[known().at(-1)], pool = known().slice(0,-1).flatMap(c=>WORDS[c]), ws = shuffle(fresh).slice(0, pool.length ? 2 : 3).concat(shuffle(pool).slice(0,1));
+  for (const [r,w] of ws.entries()){
+    frame(); const m = el(`<div>${momo('min(44vw,26vh)')}</div>`), pic = picBtn(w), bot = el('<div class="row"></div>');
+    const mic = el(`<button class="big mic in" style="width:118px;height:118px" aria-label="말하기">${I.mic}</button>`), nx = el(`<button class="rnd" aria-label="다음">${I.next}</button>`);
+    const mid = el('<div class="row"></div>'); mid.append(pic, el(wordArt(w[0]))); stage.append(m, mid, bot);
+    const ask = () => say('w_'+w[0]); pic.onclick = () => poke(ask()); replay = ask;
+    if (!r) await say(micOff ? 'k_say' : 'k_echo', 150); await ask();
+    if (micOff){ await wait(1700); await ask(); await wait(1500); }
+    else { bot.append(mic, nx); const ok = guard();
+      await new Promise((res,rej) => { let busy = false; nx.onclick = () => { if (!busy) res(); };
+        mic.onclick = async () => { if (busy) return; busy = true; hush(); mic.classList.add('rec');
+          try { const b = await record(1900); ok(); mic.classList.remove('rec'); m.firstChild.classList.add('talk'); await playBuf(b,1.45); ok(); m.firstChild.classList.remove('talk'); anim(m,'hop'); await say(200,'w_'+w[0]); res(); }
+          catch(e){ if (e === STOP) return rej(e); micOff = true; res(); } }; }); }
+    fx.yes(); await say(cheer()); await wait(150);
+  }
+}
+
+/* ---------- 한 판 = 놀이 4개 (약 3~4분) ---------- */
+let lastSet = '';
+function plan(){
+  const c = known().at(-1), fresh = S.opened === 0 || (S.opened < 26 && S.lastNew !== today() && L(c).st >= 2);
+  if (fresh){ const n = ORDER[S.opened]; return [()=>meet(n,true), ()=>trace(n), pop, feed]; }
+  if (!S.days[today()]) return [()=>meet(c,false), pop, word, feed];
+  const G = {pop, feed, word, echo, pair, trace:()=>trace(draw(known(),1,weight)[0], false)};
+  let ks; do { ks = shuffle(Object.keys(G)).slice(0, canBlend().length ? 3 : 4); } while (ks.join() === lastSet); lastSet = ks.join();
+  const gs = ks.map(k=>G[k]); if (gs.length === 3) gs.splice(1+rnd(2), 0, blend); return gs;
+}
+async function session(){
+  const gs = plan(); trailN = gs.length;
+  for (trailI = 0; trailI < gs.length; trailI++){ replay = null; await gs[trailI](); }
+  await reward();
+}
+async function reward(){
+  const d = today(); S.days[d] = (S.days[d]||0)+1;
+  const left = STICKERS.filter(s => !S.stickers.includes(s)), got = (left.length ? left : STICKERS)[rnd((left.length||STICKERS.length))];
+  S.stickers.push(got); save();   // 고르기 전에 나가도 스티커는 남는다
+  frame(); replay = null; fx.win(); confetti();
+  const row = el('<div class="row"></div>'), bs = [0,1,2].map(i => el(`<button class="gift" style="animation-delay:${i*.2}s" aria-label="선물">🎁</button>`)); row.append(...bs);
+  stage.append(el(`<div>${momo('min(50vw,32vh)')}</div>`), row); poke(say('k_gift'));
+  await new Promise(r => bs.forEach(b => b.onclick = () => { bs.forEach(x => { x.onclick = null; if (x !== b) x.style.visibility = 'hidden'; }); r(); }));
+  fx.win(); confetti(); row.innerHTML = ''; row.append(el(`<div class="in" style="font-size:min(44vw,24vh);line-height:1">${got}</div>`));
+  await say('k_got'); if (S.days[d] === 3) await say(200,'k_three'); await wait(700); home();
+}
+
+/* ---------- 홈·글자판·스티커·부모 ---------- */
+function home(){
+  gen++; hush(); replay = null; app.innerHTML = ''; app.className = 'home';
+  const n = Math.min(3, S.days[today()]||0);
+  const bar = el(`<div class="bar"><div style="flex:1"></div><button class="rnd" aria-label="부모님 (길게 누르기)">${I.gear}</button></div>`), g = bar.lastChild;
+  let t; g.onpointerdown = () => { t = setTimeout(parent, 1200); }; g.onpointerup = g.onpointerleave = g.onpointercancel = () => clearTimeout(t);
+  g.onkeydown = e => { if (e.key === 'Enter') parent(); }; g.oncontextmenu = e => e.preventDefault();
+  const st = el(`<section class="stage"><h1>냠냠 <b>ABC</b></h1><button aria-label="모모">${momo('min(56vw,32vh)')}</button><div class="stars" aria-label="오늘 별 ${n}개">${[0,1,2].map(i=>`<span class="${i<n?'on':''}">⭐</span>`).join('')}</div><button class="big play" aria-label="시작">${I.play}</button><div class="row"><button class="pill"><em>🔤</em>글자판</button><button class="pill"><em>🎁</em>스티커</button></div></section>`);
+  app.append(bar, st); const b = st.querySelectorAll('button');
+  b[0].onclick = () => { hush(); anim(b[0],'hop'); poke(say(['k_hi','k_hi2','k_hi3'][rnd(3)])); };
+  b[1].onclick = () => run(session); b[2].onclick = board; b[3].onclick = book;
+}
+function sub(title){
+  gen++; hush(); app.innerHTML = ''; app.className = '';
+  const bar = el(`<div class="bar"><button class="rnd" aria-label="집으로">${I.home}</button><h1 style="font-size:32px">${title}</h1></div>`); bar.firstChild.onclick = home;
+  const sc = el('<div class="scroll"><div class="grid"></div></div>'); app.append(bar, sc); return sc.firstChild;
+}
+function board(){
+  const g = sub('글자판'), k = known();
+  for (const c of 'abcdefghijklmnopqrstuvwxyz'){
+    const b = el(`<button class="cell card ${k.includes(c)?'':'later'}" aria-label="${c}">${glyph(c.toUpperCase())}${glyph(c)}</button>`); let i = 0;
+    b.onclick = () => { hush(); anim(b,'hop'); gen++; const w = WORDS[c][i++%3]; poke((async()=>{ await say('n_'+c,150,'p_'+c,150,'p_'+c,150,'w_'+w[0]); })());
+      document.querySelector('.bub')?.remove(); const u = el(`<div class="bub card in" style="position:fixed;z-index:9;font-size:110px;line-height:1;pointer-events:none;width:170px;height:170px;display:grid;place-items:center;left:calc(50% - 85px);bottom:24px">${art(w[1])}</div>`); app.append(u); setTimeout(()=>u.remove(),2400); };
+    g.append(b);
+  }
+  poke(say('k_board'));
+}
+function book(){
+  const g = sub('스티커'), c = {}; S.stickers.forEach(s => c[s]=(c[s]||0)+1);
+  const have = STICKERS.filter(s=>c[s]);
+  have.forEach(s => { const b = el(`<button class="st card">${s}</button>`); b.onclick = () => { fx.yes(); anim(b,'hop'); }; g.append(b); });
+  for (let i=have.length;i<STICKERS.length;i++) g.append(el('<div class="st q card">?</div>'));
+  poke(say('k_book'));
+}
+function parent(){
+  gen++; hush(); document.querySelector('.parent')?.remove();
+  const k = known(), wk = Array.from({length:7},(_,i)=>{ const d = new Date(); d.setDate(d.getDate()-6+i); return [ '일월화수목금토'[d.getDay()], S.days[d.toLocaleDateString('sv')]||0 ]; });
+  const nxt = ORDER[S.opened], wd = Object.entries(S.words), good = wd.filter(([,x])=>x.ok>=3 && x.ok>x.no).map(x=>x[0]), hard = wd.filter(([,x])=>x.no>=2 && x.no>=x.ok).map(x=>x[0]);
+  const p = el(`<div class="parent"><div><h2>부모님 화면</h2><p>하루 세 판이면 충분합니다. 한 판은 3~4분입니다. 첫 판에서 새 글자를 배우고, 다음 판부터는 복습 놀이가 섞여 나옵니다.</p>
+  <h3>최근 7일 (논 판 수)</h3><div class="week">${wk.map(([d,n])=>`<div>${d}<b>${n}</b></div>`).join('')}</div>
+  <h3>배운 글자 ${k.length} / 26</h3>${k.length?`<p>누르면 소리가 납니다. 분홍은 더 연습할 글자, 초록은 잘 아는 글자입니다.</p><div class="lv">${k.map(c=>{const l=L(c);return `<button data-c="${c}" class="l${l.st<2?1:l.st<4?2:3}">${c.toUpperCase()}${c}<small>맞음 ${l.ok} · 틀림 ${l.no}</small></button>`}).join('')}</div>`:'<p>아직 시작 전입니다.</p>'}
+  <h3>단어</h3><p>잘 아는 단어: ${good.join(', ')||'아직 없음'}<br>더 연습할 단어: ${hard.join(', ')||'없음'}</p>
+  <h3>진도</h3><p>새 글자는 하루에 하나, 지난 글자를 맞힐 수 있을 때 열립니다. 순서는 ABC 순이 아니라 ${ORDER.slice(0,6).map(c=>c.toUpperCase()).join(' · ')}…입니다. 이 순서로 배우면 글자 네 개만 알아도 tap 같은 단어를 읽을 수 있습니다.</p>
+  ${nxt?`<button class="btn" data-a="next">새 글자 ${nxt.toUpperCase()}${nxt} 지금 배우기</button>`:''}<button class="btn sub" data-a="reset">기록 모두 지우기</button>
+  <h3>같이 해 주세요</h3><p>글자 이름(비)보다 소리(ㅂ)를 먼저 익힙니다. 소리 뒤에 "으"를 길게 붙이지 않고 짧게 내 주세요. 빨간 글자는 모음입니다.<br>따라 말하기에서 녹음한 목소리는 저장하거나 보내지 않습니다.</p>
+  <p style="margin-top:20px"><button class="btn" data-a="close">닫기</button></p></div></div>`);
+  p.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.c){ hush(); poke(say('p_'+b.dataset.c)); }
+    if (b.dataset.a === 'close'){ p.remove(); home(); }
+    if (b.dataset.a === 'next'){ p.remove(); run(async()=>{ const n = ORDER[S.opened], gs = [()=>meet(n,true),()=>trace(n),pop,feed]; trailN = 4; for (trailI=0;trailI<4;trailI++){ replay = null; await gs[trailI](); } await reward(); }); }
+    if (b.dataset.a === 'reset'){ if (b.dataset.sure){ S = blank(); save(); p.remove(); home(); } else { b.dataset.sure = 1; b.textContent = '정말 지울까요? 한 번 더 누르면 지워집니다'; } }
+  };
+  document.body.append(p);
+}
+home();
+</script>
+</body>
+</html>
