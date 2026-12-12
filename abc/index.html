@@ -86,7 +86,9 @@ h1 b{color:var(--momo2)}
 .burst{position:absolute;font-size:70px;pointer-events:none;animation:burst .5s both}
 @keyframes burst{to{transform:scale(2);opacity:0}}
 /* 쓰기 */
-.trace{touch-action:none;width:min(92vw,62vh);height:min(72vh,140vw);max-height:100%}
+.trace{touch-action:none;width:min(92vw,62vh);height:min(70vh,140vw);min-height:0}
+.times{display:flex;gap:10px;flex:none}.times i{width:40px;height:40px;border-radius:50%;background:#ffffff8c;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:20px;color:#6F86A3}.times .now{background:var(--sun);color:var(--ink)}.times .on{background:#fff;font-size:24px}
+.star{transform-box:fill-box;transform-origin:center;transition:transform .15s}.star.held{transform:scale(1.5)}.star.wait{animation:wait .7s infinite alternate}@keyframes wait{to{transform:scale(1.35)}}
 .trace svg{width:100%;height:100%;overflow:visible;touch-action:none}
 .tile{width:min(26vw,150px);height:min(34vw,190px);display:grid;place-items:center;padding:12px 4px;transition:margin .4s}
 .tile.lit{background:var(--sun)}
@@ -130,8 +132,8 @@ h2.who{display:table;margin:22px auto 12px}
 <body>
 <div id="ground"></div>
 <main id="app"></main>
-<script src="data.js?v=8"></script>
-<script src="audio.js?v=8"></script>
+<script src="data.js?v=9"></script>
+<script src="audio.js?v=9"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s), app = $('#app');
@@ -316,31 +318,30 @@ async function meet(c, isNew, again){   // again: 글자판에서 골라 다시 
   // 시작하자마자 넘겨 두어, 중간에 나가도 다음에는 다른 글자가 나온다
   S.turn = (S.turn||0)+1; S.now = c; if (!again || ORDER.indexOf(c) === S.at+1) S.at = ORDER.indexOf(c); if (!S.met.includes(c)) S.met.push(c); Object.assign(L(c), {m:S.turn, day:today()}); save();
   frame();
-  const ends = c === 'x', top = el(`<button class="row" style="height:min(34vh,270px)" aria-label="${c}">${glyph(c.toUpperCase(),'in')}${glyph(c,'in')}</button>`);
-  const row = el('<div class="row"></div>'), w = el('<div class="word"></div>');
-  stage.append(top, w, row);
-  const sound = () => { anim(top,'hop'); return say('p_'+c); };
+  const top = el(`<button class="row" style="height:min(34vh,270px)" aria-label="${c}">${glyph(c.toUpperCase(),'in')}${glyph(c,'in')}</button>`), bot = el('<div class="row" style="min-height:118px"></div>');
+  stage.append(top, bot);
+  const sound = () => { anim(top,'hop'); return say('p_'+c); }; replay = sound; top.onclick = () => poke(sound());
   await say(isNew ? 'k_new' : 'k_meet', 200, 'n_'+c, 350); await wait(GAP-350); await sound(); await wait(GAP); await sound(); await wait(700);
-  top.onclick = () => poke(sound());
-  const ws = WORDS[c], bs = ws.map(picBtn); row.append(...bs); replay = () => say('k_tap');
-  const ok = guard(), seen = new Set(); let busy = false;
-  const all = new Promise((res,rej) => bs.forEach((b,i) => b.onclick = async () => {
-    if (busy) return; busy = true;
-    try {
-      ok(); hush(); anim(b,'hop'); b.classList.add('seen'); w.innerHTML = wordArt(ws[i][0]).replace(/^<div class="word">|<\/div>$/g,'');
-      const key = w.children[ends ? w.children.length-1 : 0]; key.style.color = 'var(--good)';
-      await (ends ? say('w_'+ws[i][0], 200, 'p_'+c, 200, 'w_'+ws[i][0]) : say('p_'+c, 150, 'p_'+c, 150, 'w_'+ws[i][0]));
-      seen.add(i); if (seen.size === 3) res();
-    } catch(e){ rej(e); } busy = false;
-  }));
-  poke(say('k_tap'));
-  await all; await wait(300); w.remove(); const bot = el('<div class="row" style="min-height:118px"></div>'); row.replaceWith(bot);
-  poke(say('k_mic', 200, 'p_'+c, 300, 'p_'+c)); replay = sound; await micTurn(top, bot, 'p_'+c);
-  fx.yes(); await say(cheer());
+  poke(say('k_mic', 200, 'p_'+c, 300, 'p_'+c)); await micTurn(top, bot, 'p_'+c); fx.yes(); await say(cheer());
+  for (const w of WORDS[c]) await sayWord(c, w);
+}
+// 글자의 단어를 하나씩: 글자 소리 → 단어를 듣고, 단어를 마이크로 따라 말한다
+async function sayWord(c, w){
+  frame(); const ends = c === 'x', pic = picBtn(w), art = el(wordArt(w[0])), bot = el('<div class="row" style="min-height:118px"></div>');
+  art.children[ends ? art.children.length-1 : 0].style.color = 'var(--good)'; art.style.height = 'min(16vh,120px)';
+  stage.append(el(`<div class="row" style="height:min(13vh,100px)">${glyph(c.toUpperCase())}${glyph(c)}</div>`), pic, art, bot);
+  const ask = () => { anim(pic,'hop'); return ends ? say('w_'+w[0], 'p_'+c, 'w_'+w[0]) : say('p_'+c, 'w_'+w[0]); }; replay = ask; pic.onclick = () => poke(ask());
+  await ask(); await say(800, 'w_'+w[0], 200); fx.tick(); await micTurn(pic, bot, 'w_'+w[0]); fx.yes(); await say(cheer()); await wait(100);
+}
+// 놀이에서 맞힌 단어를 바로 말해 본다
+async function sayNow(w, row, first){
+  const bot = el('<div class="row" style="min-height:118px"></div>'), pic = picBtn(w); row.replaceWith(pic); stage.append(bot); const ask = () => say('w_'+w[0]); replay = ask; pic.onclick = () => poke(ask());
+  if (first) poke(say('k_mic', 200, 'w_'+w[0])); else { fx.tick(); poke(ask()); } await micTurn(pic, bot, 'w_'+w[0]); fx.yes(); await say(cheer());
 }
 
-async function traceOne(ch, demo){
-  stage.innerHTML = '';
+const TIMES = 5;   // 한 글자를 쓰는 횟수
+async function traceOne(ch, demo, nth = 0){
+  stage.innerHTML = ''; stage.append(el(`<div class="times" aria-label="${TIMES}번 중 ${nth+1}번째">${Array.from({length:TIMES},(_,i)=>`<i class="${i<nth?'on':i===nth?'now':''}">${i<nth?'⭐':i+1}</i>`).join('')}</div>`));
   const d = STROKES[ch], color = vowel(ch) ? 'var(--vowel)' : 'var(--ink)';
   const wrap = el(`<div class="trace"><svg viewBox="-6 0 112 152">
     <rect x="-6" y="0" width="112" height="150" rx="14" fill="#FFFDF7"/><path d="M0 15H100M0 105H100" stroke="#BFD6E2" stroke-width="1.5"/><path d="M0 55H100" stroke="#BFD6E2" stroke-width="1.5" stroke-dasharray="4 4"/>
@@ -355,26 +356,45 @@ async function traceOne(ch, demo){
     for (let k=0;k<d.length;k++){ const T = 300 + lens[k]*7, t0 = performance.now(); let f; do { await wait(16); f = Math.min(1,(performance.now()-t0)/T); show(k, f*lens[k]); } while (f < 1); await wait(120); }
     await wait(300); inks.forEach((p,k)=>show(k,0)); show(0,0);
   }
+  // 별은 손가락이 닿아 있는 바로 그 자리까지만 간다. 별을 짚어야 출발하고, 중간에 손을 떼면 그 획의 처음으로 돌아간다.
+  const pts = inks.map((p,k) => Array.from({length:Math.floor(lens[k])+1}, (_,s) => p.getPointAtLength(s)));
+  const NEAR = 17, AHEAD = 15, big = on => star.classList.toggle('held', on); star.classList.add('wait');
   await new Promise((res) => {
-    let k = 0, at = 0, down = false;
+    let k = 0, at = 0, on = false, id = null, last = null, lifted = 0;
+    const far = (p,q) => Math.hypot(p.x-q.x, p.y-q.y);
+    const step = q => {
+      if (!on){ if (far(pts[k][0], q) > NEAR) return; on = true; big(true); star.classList.remove('wait'); }
+      let best = at, bd = far(pts[k][at], q); for (let s = at+1; s <= Math.min(pts[k].length-1, at+AHEAD); s++){ const d = far(pts[k][s], q); if (d < bd){ bd = d; best = s; } }
+      if (bd > NEAR) return;   // 길에서 벗어나면 별은 그 자리에서 기다린다
+      if (best > at){ at = best; show(k, at); }
+      if (at < lens[k]-5) return; finish();
+    };
+    const finish = () => {
+      show(k, lens[k]); fx.tick(); k++; at = 0; on = false; big(false);
+      if (k === d.length){ star.remove(); svg.onpointerdown = svg.onpointermove = svg.onpointerup = svg.onpointercancel = null; res(); } else { show(k,0); star.classList.add('wait'); }
+    };
     const move = e => {
-      if (!down) return; const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
-      // 손가락 근처까지 선을 이어 준다 (아이 손에 맞춰 넉넉하게)
-      let best = -1; for (let s = at; s <= Math.min(lens[k], at+26); s += 1.5){ const p = inks[k].getPointAtLength(s); if (Math.hypot(p.x-q.x,p.y-q.y) < 17) best = s; }
-      if (best >= 0){ at = Math.max(at, best); show(k, at); }
-      if (best >= 0 && at >= lens[k]-5){
-        show(k, lens[k]); fx.tick(); down = false; k++; at = 0;
-        if (k === d.length){ star.remove(); svg.onpointerdown = svg.onpointermove = null; res(); } else show(k,0);
+      if (e.pointerId !== id) return; const inv = svg.getScreenCTM().inverse(), es = e.getCoalescedEvents?.() || [];
+      for (const ev of es.length ? es : [e]){
+        const q = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(inv), from = last || q, n = Math.max(1, Math.ceil(far(from,q)/3));
+        for (let i=1;i<=n && k<d.length;i++) step({x:from.x+(q.x-from.x)*i/n, y:from.y+(q.y-from.y)*i/n}); last = q;
       }
     };
-    svg.onpointerdown = e => { down = true; try { svg.setPointerCapture(e.pointerId); } catch {} move(e); };
-    svg.onpointermove = move; svg.onpointerup = svg.onpointercancel = () => { down = false; };
+    svg.onpointerdown = e => { if (on) return; id = e.pointerId; last = null; try { svg.setPointerCapture(id); } catch {} move(e); };
+    svg.onpointermove = move;
+    svg.onpointerup = svg.onpointercancel = e => {
+      if (e.pointerId !== id) return; id = null; last = null; if (!on) return; if (lens[k] > 30 && at >= lens[k]-12) return finish();   // 거의 다 썼으면 인정한다
+      on = false; big(false); star.classList.add('wait');
+      if (at > 3){ fx.no(); if (!lifted++ && !nth) poke(say('k_lift')); } at = 0; show(k,0);
+    };
   });
-  ok(); fx.yes(); anim(wrap,'hop'); await say('n_'+ch.toLowerCase(), 150, 'p_'+ch.toLowerCase()); await wait(250);
+  ok(); fx.yes(); anim(wrap,'hop'); const c = ch.toLowerCase(); stage.querySelector('.times .now').outerHTML = '<i class="on">⭐</i>';
+  if (nth < TIMES-1){ await say('p_'+c); await wait(150); } else { await say('n_'+c, 150, 'p_'+c); await wait(250); }
 }
 async function trace(c, demo=true){
   frame(); replay = () => say('p_'+c); const intro = say('k_trace'); poke(intro);
-  await traceOne(c, demo); poke(say('k_traceBig')); await traceOne(c.toUpperCase(), demo); await say(cheer());
+  for (let i=0;i<TIMES;i++) await traceOne(c, demo && !i, i);
+  poke(say('k_traceBig')); for (let i=0;i<TIMES;i++) await traceOne(c.toUpperCase(), demo && !i, i); await say(cheer());
 }
 
 const BCOL = ['#FF9FB2','#FFD45C','#8FD6A0','#A9B8F5','#FFB37A'];
@@ -442,12 +462,12 @@ async function word(){
   const pool = known().flatMap(c => WORDS[c].map(w => ({c,w})));
   const ww = x => { const s = S.words[x.w[0]] || {ok:0,no:0}; return 1 + Math.max(0, 4+s.no*2-s.ok) + (x.c === focus() ? 3 : 0); };
   const uniq = pool.filter((x,i)=>pool.findIndex(y=>y.w[0]===x.w[0])===i);
-  for (const [r,{c,w}] of draw(uniq, 4, ww).entries()){
+  for (const [r,{c,w}] of draw(uniq, 3, ww).entries()){
     frame(); const ds = others(c,2).map(o => { const p = WORDS[o].filter(x=>x[0]!==w[0]); return p[rnd(p.length)]; }), ws = shuffle([w,...ds]), bs = ws.map(picBtn), row = el('<div class="row"></div>');
     const spot = el('<div class="word" style="height:min(16vh,120px)"></div>'); row.append(...bs); stage.append(el(`<div>${momo('min(40vw,24vh)')}</div>`), row, spot);
     const ask = () => say('w_'+w[0], 450, 'w_'+w[0]); 
     poke(say(...(r ? [] : ['k_word',150]), 'w_'+w[0], 450, 'w_'+w[0])); const miss = await pick(bs, ws.indexOf(w), ask, ws.map(x=>'w_'+x[0]));
-    markWord(w[0], !miss); mark(c, !miss); spot.replaceWith(el(wordArt(w[0]))); await wait(300); await say('w_'+w[0], 200, cheer()); await wait(250);
+    markWord(w[0], !miss); mark(c, !miss); spot.replaceWith(el(wordArt(w[0]))); await wait(300); await say('w_'+w[0], 200, cheer()); await sayNow(w, row, !r); await wait(200);
   }
 }
 
@@ -477,7 +497,7 @@ async function blend(){
     for (const i of [0,1,2]){ anim(ts[i],'hop'); await say('p_'+cs[i]); await wait(350); } await wait(350); await say('w_'+w[0]); await wait(250);
     const ds = shuffle(CVC.filter(x => x[0] !== w[0] && x[0][0] !== w[0][0] && x[1] !== w[1])).slice(0,2), os = shuffle([w,...ds]), bs = os.map(picBtn); low.append(...bs);
     const ask = () => say('w_'+w[0]); poke(say('k_which', 150, 'w_'+w[0]));
-    const miss = await pick(bs, os.indexOf(w), ask, os.map(x=>'w_'+x[0])); markWord(w[0], !miss); await wait(300); await say('w_'+w[0], 150, cheer()); await wait(200);
+    const miss = await pick(bs, os.indexOf(w), ask, os.map(x=>'w_'+x[0])); markWord(w[0], !miss); await wait(300); await say('w_'+w[0], 150, cheer()); await sayNow(w, low, !r); await wait(200);
   }
 }
 
@@ -767,7 +787,7 @@ function parent(){
   gen++; hush(); document.querySelector('.parent')?.remove();
   const k = known(), wk = Array.from({length:7},(_,i)=>{ const d = new Date(); d.setDate(d.getDate()-6+i); return [ '일월화수목금토'[d.getDay()], S.days[d.toLocaleDateString('sv')]||0 ]; });
   const nxt = ORDER[(S.at+1)%26], wd = Object.entries(S.words), good = wd.filter(([,x])=>x.ok>=3 && x.ok>x.no).map(x=>x[0]), hard = wd.filter(([,x])=>x.no>=2 && x.no>=x.ok).map(x=>x[0]);
-  const p = el(`<div class="parent"><div><h2>부모님 화면</h2><p>하루 세 판이면 충분합니다. 한 판은 4~5분이고, 별 세 개를 모으면 저절로 다음 단계가 시작됩니다. 쉬려면 왼쪽 위 집 버튼을 누르세요. 누를 때마다 다음 글자가 나오고, 놀이에는 전에 배운 글자도 섞여 나옵니다.</p>
+  const p = el(`<div class="parent"><div><h2>부모님 화면</h2><p>하루 한두 판이면 충분합니다. 쓰기와 말하기가 많아 한 판은 7분쯤이고, 별 세 개를 모으면 저절로 다음 단계가 시작됩니다. 쉬려면 왼쪽 위 집 버튼을 누르세요. 누를 때마다 다음 글자가 나오고, 놀이에는 전에 배운 글자도 섞여 나옵니다.</p>
   <h3>최근 7일 (논 판 수)</h3><div class="week">${wk.map(([d,n])=>`<div>${d}<b>${n}</b></div>`).join('')}</div>
   <h3>뗀 글자 ${doneAll().length} / 26 · 만난 글자 ${k.length}</h3>${k.length?`<p>누르면 소리가 납니다. 분홍은 더 연습할 글자, 초록은 잘 아는 글자입니다.</p><div class="lv">${k.map(c=>{const l=L(c);return `<button data-c="${c}" class="l${done(c)?3:l.st<2?1:2}">${c.toUpperCase()}${c}<small>맞음 ${l.ok} · 틀림 ${l.no}</small></button>`}).join('')}</div>`:'<p>아직 시작 전입니다.</p>'}
   <h3>단어</h3><p>잘 아는 단어: ${good.join(', ')||'아직 없음'}<br>더 연습할 단어: ${hard.join(', ')||'없음'}</p>
