@@ -116,8 +116,8 @@ h2.who{display:table;margin:22px auto 12px}
 <body>
 <div id="ground"></div>
 <main id="app"></main>
-<script src="data.js?v=2"></script>
-<script src="audio.js?v=2"></script>
+<script src="data.js?v=3"></script>
+<script src="audio.js?v=3"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s), app = $('#app');
@@ -177,10 +177,15 @@ async function buf(k){
 let talkId = 0;   // 새 소리가 시작되면 앞의 말은 이어지지 않는다
 function cut(){ if (cur){ try { cur.stop(); } catch {} cur = null; } }
 function hush(){ talkId++; cut(); document.querySelectorAll('.momo').forEach(m=>m.classList.remove('talk')); }
-async function playBuf(b, rate=1){
-  cut(); const n = ctx.createBufferSource(); n.buffer = b; n.playbackRate.value = rate; n.connect(ctx.destination); cur = n; n.start();
+// 작게 녹음된 목소리는 크기만 키운다 (높낮이와 빠르기는 그대로)
+function louder(b){
+  let top = 0; for (let c=0;c<b.numberOfChannels;c++) for (const v of b.getChannelData(c)) top = Math.max(top, Math.abs(v));
+  const g = top > .005 ? Math.min(8, .9/top) : 1; for (let c=0;c<b.numberOfChannels;c++){ const d = b.getChannelData(c); for (let i=0;i<d.length;i++) d[i] *= g; } return b;
+}
+async function playBuf(b){
+  cut(); const n = ctx.createBufferSource(); n.buffer = b; n.connect(ctx.destination); cur = n; n.start();
   // 소리 장치가 멈춰 있어도 놀이가 멈추지 않게 시간 제한을 둔다
-  await new Promise(r => { n.onended = r; setTimeout(r, b.duration/rate*1000+250); }); if (cur === n) cur = null;
+  await new Promise(r => { n.onended = r; setTimeout(r, b.duration*1000+250); }); if (cur === n) cur = null;
 }
 function tone(f, t, d, type='sine', g=.16, to){
   if (!ctx) return; const o = ctx.createOscillator(), v = ctx.createGain(), n = ctx.currentTime+t;
@@ -441,21 +446,21 @@ async function blend(){
 
 // 아이 목소리는 이 기기 안에서만 잠깐 쓰고 저장하거나 보내지 않는다
 let micOff = false;
-async function record(ms){
+async function record(ms, started){
   try { navigator.audioSession.type = 'play-and-record'; } catch {}
   let st; try {
     st = await navigator.mediaDevices.getUserMedia({audio:true}); const r = new MediaRecorder(st), bits = []; r.ondataavailable = e => bits.push(e.data);
-    const end = new Promise(x => r.onstop = x); r.start(); await new Promise(x=>setTimeout(x,ms)); r.stop(); await end;
+    const end = new Promise(x => r.onstop = x); r.start(); started(); await new Promise(x=>setTimeout(x,ms)); r.stop(); await end;
     const data = await new Blob(bits,{type:r.mimeType}).arrayBuffer(); return await new Promise((a,b)=>ctx.decodeAudioData(data,a,b));
   } finally { st?.getTracks().forEach(t=>t.stop()); try { navigator.audioSession.type = 'playback'; } catch {} }
 }
-// 마이크를 누르고 말하면 모모가 높은 목소리로 흉내 낸다
+// 마이크를 누르고 말하면 아이 목소리를 그대로 들려주고, 이어서 원래 소리를 들려준다
 async function micTurn(m, bot, key){
   const mic = el(`<button class="big mic in" style="width:118px;height:118px" aria-label="말하기">${I.mic}</button>`), nx = el(`<button class="rnd" aria-label="다음">${I.next}</button>`);
   bot.append(mic, nx); const ok = guard();
   await new Promise((res,rej) => { let busy = false; nx.onclick = () => { if (!busy) res(); };
-    mic.onclick = async () => { if (busy) return; busy = true; hush(); mic.classList.add('rec');
-      try { const b = await record(2200); ok(); mic.classList.remove('rec'); m.firstChild.classList.add('talk'); await playBuf(b,1.45); ok(); m.firstChild.classList.remove('talk'); anim(m,'hop'); await say(200,key); res(); }
+    mic.onclick = async () => { if (busy) return; busy = true; hush(); mic.style.opacity = .4;
+      try { const b = await record(key[0] === 's' ? 3000 : 2200, () => { mic.style.opacity = 1; mic.classList.add('rec'); }); ok(); mic.classList.remove('rec'); await wait(250); await playBuf(louder(b)); ok(); anim(m,'hop'); await say(300,key); res(); }
       catch(e){ if (e === STOP) return rej(e); micOff = true; res(); } }; });
 }
 async function echo(){
@@ -484,6 +489,7 @@ function phraseArt(i, cls=''){
 const firstSound = i => 'p_'+PHRASES[i][3][0].toLowerCase();
 const picP = i => el(`<button class="pic card in" aria-label="${PHRASES[i][0]}">${PHRASES[i][1]}</button>`);
 async function phMeet(i, intro){
+  S.ph.open = Math.max(S.ph.open, i+1); P(i).t = S.ph.n; save();
   frame(); const pic = picP(i), bot = el('<div class="row" style="min-height:118px"></div>');
   stage.append(tag(i), pic, phraseArt(i), el(`<div class="ko">${PHRASES[i][2]}</div>`), bot);
   const ask = () => { anim(pic,'hop'); return say('s_'+i); }; replay = ask; pic.onclick = () => poke(ask());
@@ -494,7 +500,7 @@ async function phMeet(i, intro){
 }
 async function phPick(list){
   for (const [r,i] of list.entries()){
-    frame(); const pool = opened().filter(j=>j!==i), ws = shuffle([i, ...shuffle(pool).slice(0,2)]), bs = ws.map(picP), row = el('<div class="row"></div>'), spot = el('<div style="min-height:min(14vh,110px)"></div>');
+    P(i).t = S.ph.n; frame(); const pool = opened().filter(j=>j!==i), ws = shuffle([i, ...shuffle(pool).slice(0,2)]), bs = ws.map(picP), row = el('<div class="row"></div>'), spot = el('<div style="min-height:min(14vh,110px)"></div>');
     row.append(...bs); stage.append(el(`<div>${momo('min(44vw,28vh)')}</div>`), row, spot);
     const ask = () => say('s_'+i, 500, 'sl_'+i); poke(say(...(r ? [] : ['k_spick',200]), 's_'+i, 500, 'sl_'+i));
     const miss = await pick(bs, ws.indexOf(i), ask, ws.map(j=>'s_'+j)); miss ? P(i).no++ : P(i).ok++; save();
@@ -510,19 +516,22 @@ async function phSay(list){
     fx.yes(); await say(r === list.length-1 ? 'k_brave' : cheer()); await wait(150);
   }
 }
+// 놀 때마다 새 말 세 개. 42개를 다 배우면 가장 오래 안 나온 말부터 다시 돈다.
+// 고르기에는 지난 판에 안 나온 말이 두 개 더 섞이고, 틀린 말이 더 자주 나온다.
 function schoolPlan(){
-  const o = opened(), cur = o.slice(-3), fresh = S.ph.open < PHRASES.length && S.ph.day !== today() && cur.every(i=>P(i).ok >= 1);
-  const w = i => 1 + Math.max(0, 5+P(i).no*2-P(i).ok) + (cur.includes(i) ? 3 : 0);
-  let nw = draw(o, 2, w);
-  if (fresh){ nw = [0,1,2].map(k=>S.ph.open+k); S.ph.open += 3; S.ph.day = today(); save(); }
-  const all = fresh ? shuffle(nw).concat(draw(o,1,w)) : draw(o, 4, w);
-  return [...nw.map((i,k)=>()=>phMeet(i, !k)), ()=>phPick(all), ()=>phSay(draw((fresh ? nw : o).filter(i=>PHRASES[i][4] !== 'teacher'), 2, w))];
+  const now = S.ph.n = (S.ph.n||0)+1, o = opened(), gap = i => now - (P(i).t||0);
+  let nw = PHRASES.map((_,i)=>i).slice(S.ph.open, S.ph.open+3);
+  if (nw.length < 3) nw = nw.concat(shuffle(o).sort((x,y)=>gap(y)-gap(x)).slice(0, 3-nw.length));
+  const old = draw(o.filter(i=>!nw.includes(i)), 2, i => (1 + Math.max(0, 3+P(i).no*2-P(i).ok)) * (gap(i) > 1 ? 4 : 1));
+  S.ph.day = today(); save();
+  const talk = nw.filter(i=>PHRASES[i][4] !== 'teacher').slice(0,2);
+  return [...nw.map((i,k)=>()=>phMeet(i, !k)), ()=>phPick(shuffle(nw).concat(old)), ()=>phSay(talk.length ? talk : nw.slice(0,1))];
 }
 // 듣기: 틀어 두면 계속 반복한다. 한국어 뜻 → 영어 → 천천히 → 영어
 async function listen(){
   trailN = 0; let lock; const off = () => { try { lock?.release(); } catch {} };
   try { lock = await navigator.wakeLock?.request('screen'); } catch {}
-  try { for (;;) for (let i=0; i<Math.min(PHRASES.length, Math.max(9, S.ph.open)); i++){
+  try { for (;;){ const i = (S.ph.pos||0) % PHRASES.length; S.ph.pos = i+1; save();   // 지난번에 멈춘 곳부터 42개를 돈다
     frame(); replay = null; stage.parentNode.querySelector('.rnd:last-child').style.visibility = 'hidden';
     stage.append(tag(i), el(`<div class="card in" style="font-size:min(34vw,28vh);line-height:1;padding:24px 40px">${PHRASES[i][1]}</div>`), phraseArt(i), el(`<div class="ko">${PHRASES[i][2]}</div>`));
     await say('sk_'+i, 350, 's_'+i, 900, 'sl_'+i, 1100, 's_'+i); await wait(1500);
@@ -606,7 +615,7 @@ function parent(){
   <h3>최근 7일 (논 판 수)</h3><div class="week">${wk.map(([d,n])=>`<div>${d}<b>${n}</b></div>`).join('')}</div>
   <h3>배운 글자 ${k.length} / 26</h3>${k.length?`<p>누르면 소리가 납니다. 분홍은 더 연습할 글자, 초록은 잘 아는 글자입니다.</p><div class="lv">${k.map(c=>{const l=L(c);return `<button data-c="${c}" class="l${l.st<2?1:l.st<4?2:3}">${c.toUpperCase()}${c}<small>맞음 ${l.ok} · 틀림 ${l.no}</small></button>`}).join('')}</div>`:'<p>아직 시작 전입니다.</p>'}
   <h3>단어</h3><p>잘 아는 단어: ${good.join(', ')||'아직 없음'}<br>더 연습할 단어: ${hard.join(', ')||'없음'}</p>
-  <h3>학교 말 ${S.ph.open} / ${PHRASES.length}</h3><p>하루의 두 번째 판은 자동으로 학교 말 놀이입니다. 하루에 선생님 말, 친구 말, 내가 할 말을 하나씩 배웁니다.<br>아침 준비 시간이나 차 안에서는 <b>학교 말 → 계속 듣기</b>를 틀어 두세요. 화면이 꺼지면 소리도 멈춥니다.<br>${S.ph.open ? '배운 말: '+opened().map(i=>PHRASES[i][0]).join(' ') : ''}</p>
+  <h3>학교 말 ${S.ph.open} / ${PHRASES.length}</h3><p>하루의 두 번째 판은 자동으로 학교 말 놀이입니다. 놀 때마다 새 말이 세 개씩 나오고, 전에 배운 말도 두 개 섞여 나옵니다.<br>아침 준비 시간이나 차 안에서는 <b>학교 말 → 계속 듣기</b>를 틀어 두세요. 화면이 꺼지면 소리도 멈춥니다.<br>${S.ph.open ? '배운 말: '+opened().map(i=>PHRASES[i][0]).join(' ') : ''}</p>
   <h3>진도</h3><p>새 글자는 하루에 하나, 지난 글자를 맞힐 수 있을 때 열립니다. 순서는 ABC 순이 아니라 ${ORDER.slice(0,6).map(c=>c.toUpperCase()).join(' · ')}…입니다. 이 순서로 배우면 글자 네 개만 알아도 tap 같은 단어를 읽을 수 있습니다.</p>
   ${nxt?`<button class="btn" data-a="next">새 글자 ${nxt.toUpperCase()}${nxt} 지금 배우기</button>`:''}<button class="btn sub" data-a="reset">기록 모두 지우기</button>
   <h3>같이 해 주세요</h3><p>글자 이름(비)보다 소리(ㅂ)를 먼저 익힙니다. 소리 뒤에 "으"를 길게 붙이지 않고 짧게 내 주세요. 빨간 글자는 모음입니다.<br>따라 말하기에서 녹음한 목소리는 저장하거나 보내지 않습니다.</p>
