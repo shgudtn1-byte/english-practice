@@ -60,7 +60,9 @@ button:focus-visible{outline:5px solid var(--ink);outline-offset:3px}
 /* 홈 */
 h1{font-size:min(13vw,8vh,76px);font-weight:900;letter-spacing:-.03em;line-height:1}
 h1 b{color:var(--momo2)}
-.stars{font-size:min(10vw,46px);display:flex;gap:8px}.stars span{filter:grayscale(1) opacity(.35)}.stars span.on{filter:none}
+.stars{font-size:min(10vw,46px);display:flex;gap:8px;align-items:center}.step{background:var(--ink);color:#fff;border-radius:99px;padding:6px 20px;font-weight:900;font-size:26px;margin-right:6px}
+.auto{position:relative}.auto::after{content:'';position:absolute;inset:-14px;border-radius:50%;border:8px solid #fff;animation:glow 1s infinite alternate}
+.stars span{filter:grayscale(1) opacity(.35)}.stars span.on{filter:none}
 .home .pill{white-space:nowrap;background:var(--card);border-radius:28px;height:84px;padding:0 26px;display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;box-shadow:0 5px 0 #20295c2e}
 .pill em{font-style:normal;font-size:40px}
 .home .row{flex-wrap:wrap;row-gap:10px}
@@ -121,8 +123,8 @@ h2.who{display:table;margin:22px auto 12px}
 <body>
 <div id="ground"></div>
 <main id="app"></main>
-<script src="data.js?v=4"></script>
-<script src="audio.js?v=4"></script>
+<script src="data.js?v=6"></script>
+<script src="audio.js?v=5"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s), app = $('#app');
@@ -133,15 +135,17 @@ const today = () => new Date().toLocaleDateString('sv');
 
 /* ---------- 저장 ---------- */
 const KEY = 'yum-abc-v1';
-const blank = () => ({opened:0, lastNew:'', letters:{}, words:{}, days:{}, stickers:[], ph:{open:0, day:'', st:{}}});
+const blank = () => ({met:[], at:-1, round:0, letters:{}, words:{}, days:{}, stickers:[], ph:{open:0, day:'', st:{}}});
 let S = blank();
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)||'{}')); } catch {}
+// 예전 기록(S·A·T·P… 순서)을 옮긴다: 만난 글자와 뗀 글자는 남기고 순서만 A부터 새로 시작한다
+if (S.opened !== undefined){ S.met = [...new Set([...S.met, ...'satpinmdgockeurhbfljvwxyzq'.slice(0, S.opened)])]; delete S.opened; delete S.lastNew; delete S.now; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const L = c => S.letters[c] || (S.letters[c] = {st:0, ok:0, no:0, day:''});
-const known = () => ORDER.slice(0, S.opened);
+const known = () => ORDER.filter(c => S.met.includes(c));
 // 뗀 글자: 맞히면 1점, 틀리면 반 점을 잃고 4점이 되면 뗀다. 계속 틀려 3점 아래로 내려가면 다시 연습한다.
-const ABC = [...ORDER].sort(), done = c => !!S.letters[c] && (S.letters[c].d === 1 || S.letters[c].st >= 4), doneAll = () => ABC.filter(done);
-const focus = () => S.now || ORDER[Math.max(0, S.opened-1)];   // 이번 판의 글자: 놀이에 가장 많이 나온다
+const ABC = ORDER, done = c => !!S.letters[c] && (S.letters[c].d === 1 || S.letters[c].st >= 4), doneAll = () => ABC.filter(done);
+const focus = () => S.now || known().at(-1) || 'a';   // 이번 판의 글자: 놀이에 가장 많이 나온다
 function mark(c, ok){ const l = L(c); if (ok){ l.ok++; l.st = Math.min(5, l.st+1); } else { l.no++; l.st = Math.max(0, l.st-.5); } if (l.st >= 4) l.d = 1; else if (l.st < 3) l.d = 0; l.day = today(); save(); }
 function markWord(w, ok){ const x = S.words[w] || (S.words[w] = {ok:0,no:0}); ok ? x.ok++ : x.no++; save(); }
 // 약한 글자, 오래 안 본 글자, 오늘의 글자가 더 자주 나온다
@@ -163,7 +167,7 @@ function targets(n, pool = known()){ let o = pool.includes(focus()) ? [focus()] 
 const same = (a,b) => a === b || ('ckq'.includes(a) && 'ckq'.includes(b)) || ('sx'.includes(a) && 'sx'.includes(b));
 function others(c, n){
   const ok = x => !same(x,c), a = shuffle(known().filter(ok));
-  return a.concat(shuffle(ORDER.slice(S.opened, S.opened+6).filter(ok)), shuffle(ORDER.filter(ok))).filter((x,i,r)=>r.indexOf(x)===i).slice(0,n);
+  return a.concat(shuffle(ORDER.slice(S.at+1, S.at+7).filter(ok)), shuffle(ORDER.filter(ok))).filter((x,i,r)=>r.indexOf(x)===i).slice(0,n);
 }
 
 /* ---------- 소리 ---------- */
@@ -288,7 +292,7 @@ const picBtn = w => el(`<button class="pic card in" aria-label="${w[0]}">${art(w
 
 async function meet(c, isNew){
   // 시작하자마자 넘겨 두어, 중간에 나가도 다음에는 다른 글자가 나온다
-  S.turn = (S.turn||0)+1; S.now = c; if (isNew) S.opened = Math.max(S.opened, ORDER.indexOf(c)+1); Object.assign(L(c), {m:S.turn, day:today()}); save();
+  S.turn = (S.turn||0)+1; S.now = c; S.at = ORDER.indexOf(c); if (!S.met.includes(c)) S.met.push(c); Object.assign(L(c), {m:S.turn, day:today()}); save();
   frame();
   const ends = c === 'x', top = el(`<button class="row" style="height:min(34vh,270px)" aria-label="${c}">${glyph(c.toUpperCase(),'in')}${glyph(c,'in')}</button>`);
   const row = el('<div class="row"></div>'), w = el('<div class="word"></div>');
@@ -556,10 +560,16 @@ function school(){
 }
 
 /* ---------- 한 판 = 놀이 4개 (약 3~4분) ---------- */
-// 누를 때마다 다음 글자. 26개를 다 만나면 아직 못 뗀 글자만 오래된 순서로 다시 돈다.
+// 누를 때마다 A부터 Z까지 순서대로 다음 글자. Z까지 가면 아직 못 뗀 글자만 다시 순서대로 돈다.
+function nextLetter(){
+  if (S.at === 25 && doneAll().length === 26) S.at = -1;
+  for (let i = S.at+1; i < 26; i++) if (!S.round || !done(ORDER[i]) || doneAll().length === 26) return ORDER[i];
+  S.round++; S.at = -1;
+  return ORDER.find(c => !done(c) && c !== S.now) || shuffle(ORDER.filter(c => c !== S.now))[0];   // 같은 글자가 연달아 나오지 않게
+}
 let lastSet = [];
 function plan(){
-  const isNew = S.opened < ORDER.length, c = isNew ? ORDER[S.opened] : [...(ORDER.filter(x => !done(x) && x !== S.now).length ? ORDER.filter(x => !done(x) && x !== S.now) : ORDER.filter(x => x !== S.now))].sort((a,b) => (L(a).m||0)-(L(b).m||0))[0];
+  const c = nextLetter(), isNew = !S.met.includes(c);
   return [()=>meet(c,isNew), ()=>trace(c,isNew), ()=>game(true), ()=>game()];
 }
 // 놀이는 앞의 두 번과 겹치지 않게 고른다
@@ -580,6 +590,8 @@ async function mastered(cs){
   stage.append(el(`<div class="row" style="height:min(30vh,240px);flex-wrap:wrap">${cs.slice(0,3).map(c=>`<div class="card in" style="height:100%;padding:22px 26px;display:flex">${glyph(c.toUpperCase())}${glyph(c)}</div>`).join('')}</div>`), el(`<div>${momo('min(44vw,28vh)')}</div>`), strip());
   await say(all ? 'k_all' : 'k_master'); if (all){ confetti(); fx.win(); } await wait(1200);
 }
+// 별은 날이 바뀌어도 이어진다. 세 판이 한 단계.
+const plays = () => Object.values(S.days).reduce((a,b)=>a+b, 0), starsNow = () => plays()%3, stepNow = () => Math.floor(plays()/3)+1;
 async function reward(){
   const d = today(); S.days[d] = (S.days[d]||0)+1;
   const left = STICKERS.filter(s => !S.stickers.includes(s)), got = (left.length ? left : STICKERS)[rnd((left.length||STICKERS.length))];
@@ -589,7 +601,16 @@ async function reward(){
   stage.append(el(`<div>${momo('min(50vw,32vh)')}</div>`), row); poke(say('k_gift'));
   await new Promise(r => bs.forEach(b => b.onclick = () => { bs.forEach(x => { x.onclick = null; if (x !== b) x.style.visibility = 'hidden'; }); r(); }));
   fx.win(); confetti(); row.innerHTML = ''; row.append(el(`<div class="in" style="font-size:min(44vw,24vh);line-height:1">${got}</div>`));
-  await say('k_got'); if (S.days[d] === 3) await say(200,'k_three'); await wait(700); home();
+  await say('k_got'); await wait(700);
+  if (starsNow() === 0) return stepUp(); home();
+}
+// 별 세 개를 모으면 다음 단계: 축하한 뒤 저절로 다음 놀이가 시작된다
+async function stepUp(){
+  frame(); replay = null; fx.win(); confetti();
+  const nx = el(`<button class="big play auto" aria-label="다음 단계">${I.play}</button>`), tap = new Promise(res => { nx.onclick = res; });
+  stage.append(el('<div class="stars in" style="font-size:min(20vw,110px)"><span class="on">⭐</span><span class="on">⭐</span><span class="on">⭐</span></div>'), el(`<div>${momo('min(44vw,28vh)')}</div>`), el(`<div class="step in" style="font-size:min(12vw,64px)">${stepNow()}단계</div>`), nx);
+  await Promise.race([tap, (async () => { await say('k_three'); await wait(3500); })()]);
+  run(() => session());
 }
 
 // A부터 Z까지 어디까지 뗐는지: 노랑 = 뗀 글자, 흰색 = 만난 글자
@@ -598,11 +619,11 @@ const strip = () => el(`<button class="strip" aria-label="뗀 글자 ${doneAll()
 /* ---------- 홈·글자판·스티커·부모 ---------- */
 function home(){
   gen++; hush(); replay = null; app.innerHTML = ''; app.className = 'home';
-  const n = Math.min(3, S.days[today()]||0);
+  const n = starsNow();
   const bar = el(`<div class="bar"><div style="flex:1"></div><button class="rnd" aria-label="부모님 (길게 누르기)">${I.gear}</button></div>`), g = bar.lastChild;
   let t; g.onpointerdown = () => { t = setTimeout(parent, 1200); }; g.onpointerup = g.onpointerleave = g.onpointercancel = () => clearTimeout(t);
   g.onkeydown = e => { if (e.key === 'Enter') parent(); }; g.oncontextmenu = e => e.preventDefault();
-  const st = el(`<section class="stage"><h1>냠냠 <b>ABC</b></h1><button aria-label="모모">${momo('min(54vw,27vh)')}</button><div class="stars" aria-label="오늘 별 ${n}개">${[0,1,2].map(i=>`<span class="${i<n?'on':''}">⭐</span>`).join('')}</div><button class="big play" aria-label="시작">${I.play}</button><div class="row"><button class="pill"><em>🔤</em>글자판</button><button class="pill"><em>🎁</em>스티커</button><button class="pill"><em>🏫</em>학교 말</button></div></section>`);
+  const st = el(`<section class="stage"><h1>냠냠 <b>ABC</b></h1><button aria-label="모모">${momo('min(54vw,27vh)')}</button><div class="stars" aria-label="${stepNow()}단계, 별 ${n}개"><b class="step">${stepNow()}단계</b>${[0,1,2].map(i=>`<span class="${i<n?'on':''}">⭐</span>`).join('')}</div><button class="big play" aria-label="시작">${I.play}</button><div class="row"><button class="pill"><em>🔤</em>글자판</button><button class="pill"><em>🎁</em>스티커</button><button class="pill"><em>🏫</em>학교 말</button></div></section>`);
   const line = strip(); line.onclick = board; app.append(bar, st); const b = st.querySelectorAll('button'); b[1].before(line);
   b[0].onclick = () => { hush(); anim(b[0],'hop'); poke(say(['k_hi','k_hi2','k_hi3'][rnd(3)])); };
   b[1].onclick = () => run(()=>session()); b[2].onclick = board; b[3].onclick = book; b[4].onclick = school;
@@ -632,14 +653,14 @@ function book(){
 function parent(){
   gen++; hush(); document.querySelector('.parent')?.remove();
   const k = known(), wk = Array.from({length:7},(_,i)=>{ const d = new Date(); d.setDate(d.getDate()-6+i); return [ '일월화수목금토'[d.getDay()], S.days[d.toLocaleDateString('sv')]||0 ]; });
-  const nxt = ORDER[S.opened], wd = Object.entries(S.words), good = wd.filter(([,x])=>x.ok>=3 && x.ok>x.no).map(x=>x[0]), hard = wd.filter(([,x])=>x.no>=2 && x.no>=x.ok).map(x=>x[0]);
-  const p = el(`<div class="parent"><div><h2>부모님 화면</h2><p>하루 세 판이면 충분합니다. 한 판은 3~4분입니다. 누를 때마다 다음 글자가 나오고, 놀이에는 전에 배운 글자도 섞여 나옵니다.</p>
+  const nxt = ORDER[(S.at+1)%26], wd = Object.entries(S.words), good = wd.filter(([,x])=>x.ok>=3 && x.ok>x.no).map(x=>x[0]), hard = wd.filter(([,x])=>x.no>=2 && x.no>=x.ok).map(x=>x[0]);
+  const p = el(`<div class="parent"><div><h2>부모님 화면</h2><p>하루 세 판이면 충분합니다. 한 판은 3~4분이고, 별 세 개를 모으면 저절로 다음 단계가 시작됩니다. 쉬려면 왼쪽 위 집 버튼을 누르세요. 누를 때마다 다음 글자가 나오고, 놀이에는 전에 배운 글자도 섞여 나옵니다.</p>
   <h3>최근 7일 (논 판 수)</h3><div class="week">${wk.map(([d,n])=>`<div>${d}<b>${n}</b></div>`).join('')}</div>
   <h3>뗀 글자 ${doneAll().length} / 26 · 만난 글자 ${k.length}</h3>${k.length?`<p>누르면 소리가 납니다. 분홍은 더 연습할 글자, 초록은 잘 아는 글자입니다.</p><div class="lv">${k.map(c=>{const l=L(c);return `<button data-c="${c}" class="l${done(c)?3:l.st<2?1:2}">${c.toUpperCase()}${c}<small>맞음 ${l.ok} · 틀림 ${l.no}</small></button>`}).join('')}</div>`:'<p>아직 시작 전입니다.</p>'}
   <h3>단어</h3><p>잘 아는 단어: ${good.join(', ')||'아직 없음'}<br>더 연습할 단어: ${hard.join(', ')||'없음'}</p>
   <h3>학교 말 ${S.ph.open} / ${PHRASES.length}</h3><p>첫 화면의 학교 말 버튼에서 합니다. 놀 때마다 새 말이 세 개씩 나오고, 전에 배운 말도 두 개 섞여 나옵니다.<br>아침 준비 시간이나 차 안에서는 <b>학교 말 → 계속 듣기</b>를 틀어 두세요. 화면이 꺼지면 소리도 멈춥니다.<br>${S.ph.open ? '배운 말: '+opened().map(i=>PHRASES[i][0]).join(' ') : ''}</p>
-  <h3>진도</h3><p>26글자를 다 만나면 아직 못 뗀 글자만 다시 나옵니다. 맞히면 1점, 틀리면 반 점이 빠지고 4점이 되면 뗀 글자입니다. 뗀 글자도 자꾸 틀리면 다시 나옵니다. 순서는 ABC 순이 아니라 ${ORDER.slice(0,6).map(c=>c.toUpperCase()).join(' · ')}…입니다. 이 순서로 배우면 글자 네 개만 알아도 tap 같은 단어를 읽을 수 있습니다.</p>
-  ${nxt?`<button class="btn" data-a="next">새 글자 ${nxt.toUpperCase()}${nxt} 지금 배우기</button>`:''}<button class="btn sub" data-a="reset">기록 모두 지우기</button>
+  <h3>진도</h3><p>A부터 Z까지 순서대로 나옵니다. Z까지 가면 아직 못 뗀 글자만 다시 A 쪽부터 나옵니다. 맞히면 1점, 틀리면 반 점이 빠지고 4점이 되면 뗀 글자입니다. 뗀 글자도 자꾸 틀리면 다시 나옵니다. </p>
+  ${nxt?`<button class="btn" data-a="next">다음 글자 ${nxt.toUpperCase()}${nxt} 지금 배우기</button>`:''}<button class="btn sub" data-a="reset">기록 모두 지우기</button>
   <h3>같이 해 주세요</h3><p>글자 이름(비)보다 소리(ㅂ)를 먼저 익힙니다. 소리 뒤에 "으"를 길게 붙이지 않고 짧게 내 주세요. 빨간 글자는 모음입니다.<br>따라 말하기에서 녹음한 목소리는 저장하거나 보내지 않습니다.</p>
   <p style="margin-top:20px"><button class="btn" data-a="close">닫기</button></p></div></div>`);
   p.onclick = e => { const b = e.target.closest('button'); if (!b) return;

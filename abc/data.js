@@ -1,5 +1,4 @@
-// 글자를 배우는 순서: 소리 내기 쉽고 바로 단어가 되는 글자부터
-const ORDER = [...'satpinmdgockeurhbfljvwxyzq'];
+const ORDER = [...'abcdefghijklmnopqrstuvwxyz'];
 // 글자별 그림 단어 [영어, 그림, 한국어]
 const WORDS = {
   a:[['ant','🐜','개미'],['apple','🍎','사과'],['alligator','🐊','악어']],
@@ -67,7 +66,7 @@ const SAY_KO = {
   blend:'글자를 하나씩 눌러서, 소리를 이어 봐.', which:'무슨 그림일까?',
   echo:'듣고 나서, 마이크를 누르고 따라 말해 봐. 네 목소리를 들려줄게!',
   again:'괜찮아. 다시 들어 봐.', gift:'정말 잘했어! 선물을 하나 골라 봐.', master:'우와! 이 글자를 다 뗐어!', all:'에이부터 지까지 다 뗐어! 정말 정말 대단해!', got:'우와! 새 스티커야!',
-  three:'오늘 별 세 개를 다 모았어! 최고야!', board:'글자를 눌러서 소리를 들어 봐.', book:'네가 모은 스티커야!',
+  three:'별 세 개를 다 모았어! 최고야! 다음 단계로 출발!', board:'글자를 눌러서 소리를 들어 봐.', book:'네가 모은 스티커야!',
 };
 const SAY_EN = {yes:'Yes!',great:'Great job!',awesome:'Awesome!',did:'You did it!',good:'Good!',yum:'Yum yum!'};
 const STICKERS = [...'🦖🦕🐳🦈🐬🦭🐧🦉🦜🦩🦚🦄🐢🦋🐝🐞🐿️🦔🦥🦘🐫🦒🦛🦏🐆🚀🛸🚂🚒🚓🚜🚁⛵🏎️🚲🎠🎡🏰🗿🌈⭐🌍🪐☃️🌻🍄🌵🍩🍭🍦🍿🧁🍓🍒🥨🎈🪅🎺🥁🎸🏆👑💎🧸⚾🏀🛹'.matchAll(/\p{Extended_Pictographic}️?/gu)].map(m=>m[0]);
