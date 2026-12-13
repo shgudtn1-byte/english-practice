@@ -180,19 +180,26 @@ function others(c, n){
 }
 
 /* ---------- 소리 ---------- */
-let ctx, bufs = {}, cur = null;
-function unlock(){
+let ctx, out, tail, bufs = {}, cur = null, stale = false, recording = false;
+function unlock(e){
+  // 마이크를 쓴 뒤나 다른 앱에 다녀온 뒤에는 아이패드 소리가 작아지거나 끊길 수 있어, 다음 터치 때 소리 장치를 새로 연다
+  if (ctx && stale && !recording && e?.type === 'pointerup'){ const old = ctx; cut(); ctx = null; setTimeout(() => old.close().catch(()=>{}), 50); }
   if (!ctx){
-    ctx = new (window.AudioContext||window.webkitAudioContext)();
+    stale = false; ctx = new (window.AudioContext||window.webkitAudioContext)();
     try { navigator.audioSession.type = 'playback'; } catch {}   // 무음 스위치가 켜져 있어도 들리게
+    // 작은 소리는 키우고 큰 소리는 눌러, 찢어지지 않으면서 더 크게 들리게 한다
+    const g = ctx.createGain(), c = ctx.createDynamicsCompressor(), v = ctx.createGain(); v.gain.value = .68; g.gain.value = 2; c.threshold.value = -14; c.ratio.value = 12; c.attack.value = .002; c.release.value = .12; g.connect(c).connect(v).connect(ctx.destination); out = g; tail = v;
   }
-  if (ctx.state !== 'running') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume().catch(()=>{});
 }
+// 소리를 내기 전에 장치가 켜져 있는지 확인한다
+async function awake(){ if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(()=>{}), new Promise(r => setTimeout(r, 800))]); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx){ stale = true; ctx.resume().catch(()=>{}); } });
 document.addEventListener('pointerdown', unlock, true);
 document.addEventListener('pointerup', unlock, true);
 // 말하기 2·3·5단계 소리는 따로 받아서 첫 화면이 빨리 뜬다
 let more; function loadMore(){ return more ||= new Promise((res,rej) => { const s = document.createElement('script'); s.src = 'audio-speak.js?v=1'; s.onload = res; s.onerror = () => { more = null; s.remove(); rej(new Error('audio-speak')); }; document.head.append(s); }); }
-addEventListener('load', () => setTimeout(() => loadMore().catch(()=>{}), 1500));
+addEventListener('load', () => loadMore().catch(()=>{}));
 async function buf(k){
   if (bufs[k]) return bufs[k];
   if (!AUDIO[k]) await loadMore();
@@ -208,14 +215,14 @@ function louder(b){
   const top = peak(b), g = top > .005 ? Math.min(8, .9/top) : 1; for (let c=0;c<b.numberOfChannels;c++){ const d = b.getChannelData(c); for (let i=0;i<d.length;i++) d[i] *= g; } return b;
 }
 async function playBuf(b){
-  cut(); const n = ctx.createBufferSource(); n.buffer = b; n.connect(ctx.destination); cur = n; n.start();
+  cut(); const id = talkId; await awake(); if (id !== talkId) return; const n = ctx.createBufferSource(); n.buffer = b; n.connect(out); cur = n; n.start();
   // 소리 장치가 멈춰 있어도 놀이가 멈추지 않게 시간 제한을 둔다
   await new Promise(r => { n.onended = r; setTimeout(r, b.duration*1000+250); }); if (cur === n) cur = null;
 }
 function tone(f, t, d, type='sine', g=.16, to){
   if (!ctx) return; const o = ctx.createOscillator(), v = ctx.createGain(), n = ctx.currentTime+t;
   o.type = type; o.frequency.setValueAtTime(f,n); if (to) o.frequency.exponentialRampToValueAtTime(to,n+d);
-  v.gain.setValueAtTime(g,n); v.gain.exponentialRampToValueAtTime(.001,n+d); o.connect(v).connect(ctx.destination); o.start(n); o.stop(n+d);
+  v.gain.setValueAtTime(g,n); v.gain.exponentialRampToValueAtTime(.001,n+d); o.connect(v).connect(out); o.start(n); o.stop(n+d);
 }
 const fx = {
   pop(){ tone(500,0,.12,'square',.08,120); }, yes(){ [660,880,1175].forEach((f,i)=>tone(f,i*.08,.22)); },
@@ -503,13 +510,16 @@ async function blend(){
 
 // 아이 목소리는 이 기기 안에서만 잠깐 쓰고 저장하거나 보내지 않는다
 async function record(ms, started){
-  try { navigator.audioSession.type = 'play-and-record'; } catch {}
+  recording = true; try { navigator.audioSession.type = 'play-and-record'; } catch {}
   let st; try {
-    st = await navigator.mediaDevices.getUserMedia({audio:true}); const r = new MediaRecorder(st), bits = []; r.ondataavailable = e => bits.push(e.data);
+    st = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}}); const r = new MediaRecorder(st), bits = []; r.ondataavailable = e => bits.push(e.data);
     const end = new Promise(x => r.onstop = x); r.start(); started(); await new Promise(x=>setTimeout(x,ms)); r.stop(); await end;
     const data = await new Blob(bits,{type:r.mimeType}).arrayBuffer(); return await new Promise((a,b)=>ctx.decodeAudioData(data,a,b));
-  } finally { st?.getTracks().forEach(t=>t.stop()); try { navigator.audioSession.type = 'playback'; } catch {}
-    if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(x=>setTimeout(x,600))]).catch(()=>{}); }
+  } finally {
+    st?.getTracks().forEach(t=>t.stop()); recording = false; stale = true; try { navigator.audioSession.type = 'playback'; } catch {}
+    const soon = (p, ms) => Promise.race([p.catch(()=>{}), new Promise(x=>setTimeout(x,ms))]);   // 스피커로 다시 이어지게 껐다 켠다
+    await new Promise(x=>setTimeout(x,120)); await soon(ctx.suspend(), 400); await soon(ctx.resume(), 800);
+  }
 }
 // 마이크를 누르고 말하면 아이 목소리를 그대로 들려주고, 이어서 원래 소리를 들려준다.
 // 몇 번이든 다시 말할 수 있고, 한 번 말하고 나면 다음 버튼이 커지며 반짝인다.
@@ -525,7 +535,7 @@ async function micTurn(m, bot, key, heard){   // heard: 아이가 말한 뒤 할
       try {
         const b = await record(/^(s|v3|v5)/.test(key) ? 3000 : 2200, () => { mic.style.opacity = 1; mic.classList.add('rec'); }); ok(); if (over) return;
         mic.classList.remove('rec');
-        if (peak(b) < .012 && !quiet++){ await say(200, 'k_quiet', 250, key); busy = false; return; }   // 거의 안 들렸으면 한 번만 다시 권한다
+        if (peak(b) < .006 && !quiet++){ await say(200, 'k_quiet', 250, key); busy = false; return; }   // 거의 안 들렸으면 한 번만 다시 권한다
         S.sp.said++; save(); heard?.(); await wait(250); if (over) return; await playBuf(louder(b)); ok(); if (over) return; if (m) anim(m,'hop');
         await say(300, key); if (over) return; fx.yes(); Object.assign(nx.style, {width:'92px', height:'92px', background:'var(--sun)'}); nx.classList.add('glow');
       } catch(e){
