@@ -181,14 +181,21 @@ function others(c, n){
 
 /* ---------- 소리 ---------- */
 let ctx, out, tail, bufs = {}, cur = null, stale = false, recording = false;
+let spare = null, dead = false;   // spare: 소리 장치가 멈췄을 때 대신 쓰는 재생기
+const QUIET = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA==';
 function unlock(e){
   // 마이크를 쓴 뒤나 다른 앱에 다녀온 뒤에는 아이패드 소리가 작아지거나 끊길 수 있어, 다음 터치 때 소리 장치를 새로 연다
-  if (ctx && stale && !recording && e?.type === 'pointerup'){ const old = ctx; cut(); ctx = null; setTimeout(() => old.close().catch(()=>{}), 50); }
+  // 말하는 중에는 끊지 않고, 멈춰 버린 장치만 바로 바꾼다. 옛 장치는 풀던 소리를 마치도록 조금 뒤에 닫는다
+  if (ctx && stale && !recording && e?.type === 'pointerup' && (!cur || dead || ctx.state !== 'running')){ const old = ctx; cut(); ctx = null; setTimeout(() => old.close().catch(()=>{}), 4000); }
+  if (!spare && e?.type === 'pointerup'){ spare = new Audio(QUIET); spare.play().catch(()=>{ spare = null; }); }
   if (!ctx){
-    stale = false; ctx = new (window.AudioContext||window.webkitAudioContext)();
+    stale = dead = false; ctx = new (window.AudioContext||window.webkitAudioContext)();
     try { navigator.audioSession.type = 'playback'; } catch {}   // 무음 스위치가 켜져 있어도 들리게
     // 작은 소리는 키우고 큰 소리는 눌러, 찢어지지 않으면서 더 크게 들리게 한다
     const g = ctx.createGain(), c = ctx.createDynamicsCompressor(), v = ctx.createGain(); v.gain.value = .68; g.gain.value = 2; c.threshold.value = -14; c.ratio.value = 12; c.attack.value = .002; c.release.value = .12; g.connect(c).connect(v).connect(ctx.destination); out = g; tail = v;
+    // 들리지 않을 만큼 작은 소리를 계속 흘려, 스피커나 블루투스가 잠들어 첫소리를 먹는 일을 막는다
+    const hb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), hd = hb.getChannelData(0); for (let i=0;i<hd.length;i++) hd[i] = (Math.random()-.5)*.0004;
+    const h = ctx.createBufferSource(); h.buffer = hb; h.loop = true; h.connect(ctx.destination); h.start();
   }
   if (ctx.state !== 'running') ctx.resume().catch(()=>{});
 }
@@ -206,18 +213,25 @@ async function buf(k){
   const s = atob(AUDIO[k]), u = new Uint8Array(s.length); for (let i=0;i<s.length;i++) u[i]=s.charCodeAt(i);
   return bufs[k] = await new Promise((r,j)=>ctx.decodeAudioData(u.buffer, r, j));
 }
-let talkId = 0;   // 새 소리가 시작되면 앞의 말은 이어지지 않는다
-function cut(){ if (cur){ try { cur.stop(); } catch {} cur = null; } }
-function hush(){ talkId++; cut(); document.querySelectorAll('.momo').forEach(m=>m.classList.remove('talk')); }
+let talkId = 0, talker = 0;   // 새 소리가 시작되면 앞의 말은 이어지지 않는다
+function cut(){ if (spare && !spare.paused && spare.src !== QUIET) spare.pause(); if (cur){ try { cur.stop(); } catch {} cur = null; } }
+function hush(){ talkId++; talker = 0; cut(); document.querySelectorAll('.momo').forEach(m=>m.classList.remove('talk')); }
 // 작게 녹음된 목소리는 크기만 키운다 (높낮이와 빠르기는 그대로)
 const peak = b => { let top = 0; for (let c=0;c<b.numberOfChannels;c++) for (const v of b.getChannelData(c)) top = Math.max(top, Math.abs(v)); return top; };
 function louder(b){
   const top = peak(b), g = top > .005 ? Math.min(8, .9/top) : 1; for (let c=0;c<b.numberOfChannels;c++){ const d = b.getChannelData(c); for (let i=0;i<d.length;i++) d[i] *= g; } return b;
 }
-async function playBuf(b){
-  cut(); const id = talkId; await awake(); if (id !== talkId) return; const n = ctx.createBufferSource(); n.buffer = b; n.connect(out); cur = n; n.start();
-  // 소리 장치가 멈춰 있어도 놀이가 멈추지 않게 시간 제한을 둔다
-  await new Promise(r => { n.onended = r; setTimeout(r, b.duration*1000+250); }); if (cur === n) cur = null;
+async function playBuf(b, k){
+  cut(); const id = talkId; await awake(); if (id !== talkId) return;
+  const c = ctx, n = c.createBufferSource(), t0 = c.currentTime; n.buffer = b; n.connect(out); cur = n; n.start();
+  const stuck = await new Promise(r => {
+    n.onended = () => r(false); setTimeout(() => r(false), b.duration*1000+900);   // 놀이가 멈추지 않게 시간 제한을 둔다
+    setTimeout(() => { if (cur === n && c.currentTime-t0 < .05) r(true); }, 350);   // 장치가 켜진 척하고 멈춰 있는 경우
+  });
+  if (cur === n) cur = null;
+  if (!stuck || id !== talkId) return;
+  stale = dead = true; try { n.stop(); } catch {}
+  if (k && spare) await new Promise(r => { spare.src = 'data:audio/mp4;base64,'+AUDIO[k]; spare.onended = spare.onpause = spare.onerror = r; setTimeout(r, b.duration*1000+900); spare.play().catch(r); });
 }
 function tone(f, t, d, type='sine', g=.16, to){
   if (!ctx) return; const o = ctx.createOscillator(), v = ctx.createGain(), n = ctx.currentTime+t;
@@ -246,13 +260,17 @@ function spaced(keys){
 }
 async function say(...keys){   // 다른 말에 끊기면 false
   keys = spaced(keys);
-  hush(); const ok = guard(), id = talkId, face = on => document.querySelectorAll('.momo').forEach(m=>m.classList.toggle('talk', on));
-  for (const k of keys){
-    if (typeof k === 'number') await wait(k);
-    else { const b = await buf(k); ok(); if (id !== talkId) return false; face(true); await playBuf(b); ok(); if (id === talkId) face(false); }
-    if (id !== talkId) return false;
-  }
-  return true;
+  hush(); const ok = guard(), id = talker = talkId, face = on => document.querySelectorAll('.momo').forEach(m=>m.classList.toggle('talk', on));
+  // 아이가 그림을 눌러 다른 소리가 나면, 그 소리가 끝날 때까지 기다렸다가 다음으로 간다
+  const yieldTo = async () => { for (let i=0; i<80 && talker; i++) await wait(100); return false; };
+  try {
+    for (const k of keys){
+      if (typeof k === 'number') await wait(k);
+      else { const b = await buf(k); ok(); if (id !== talkId) return yieldTo(); face(true); await playBuf(b, k); ok(); if (id === talkId) face(false); }
+      if (id !== talkId) return yieldTo();
+    }
+    return true;
+  } finally { if (talker === id) talker = 0; }
 }
 const run = fn => { gen++; hush(); Promise.resolve().then(fn).catch(e => { if (e !== STOP) { console.error(e); if (gen) home(); } }); };
 const poke = p => p.catch(e => { if (e !== STOP) console.error(e); });
