@@ -110,7 +110,10 @@ h2.who{display:table;margin:22px auto 12px}
 .ten{display:grid;grid-template-columns:repeat(5,1fr);gap:min(1.6vw,14px);width:min(100%,820px)}.ten .pic{width:100%;height:min(17vh,150px);font-size:min(10vw,11vh,84px)}
 .rec{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:center;gap:16px;width:100%;height:118px;padding:14px;margin-bottom:14px;background:var(--sun);font-size:min(4.6vw,28px);font-weight:900}.rec .glyph{height:80px}
 .five{position:sticky;top:0;z-index:4;width:max-content;margin:0 auto 14px;padding:8px 20px;border-radius:99px;background:var(--card);box-shadow:0 3px 10px #20295c33}.five i:not(.now){background:var(--pale)}
-.nudge{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;translate:-50% 0;z-index:6;display:flex;align-items:center;justify-content:center;gap:14px;width:min(74vw,600px);height:112px;padding:12px;background:var(--sun);font-size:min(4.4vw,27px);font-weight:900;box-shadow:0 0 0 6px #fff,0 8px 24px #20295c55}.nudge .glyph{height:74px}.home:has(.nudge) h1{visibility:hidden}.heard{box-shadow:0 0 0 5px var(--good)}
+.nudge{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;translate:-50% 0;z-index:6;display:flex;align-items:center;justify-content:center;gap:14px;width:min(74vw,600px);height:112px;padding:12px;background:var(--sun);font-size:min(4.4vw,27px);font-weight:900;box-shadow:0 0 0 6px #fff,0 8px 24px #20295c55}.nudge .glyph{height:74px}.home:has(.nudge) h1,.home:has(.verse) h1,.home:has(.verse) .daily>em{visibility:hidden}
+.verse{position:absolute;bottom:calc(100% - var(--momo,150px));left:50%;translate:-50% 0;z-index:7;width:max-content;max-width:min(88vw,680px);padding:14px 26px 12px;background:#fff;border-radius:26px;box-shadow:0 0 0 5px var(--sun),0 8px 24px #20295c40;text-align:center;font-size:min(5vw,27px);font-weight:900;line-height:1.35;word-break:keep-all;text-wrap:balance}
+.verse small{display:block;margin-top:5px;font-size:min(3.6vw,18px);font-weight:800;color:#5C6F92}.verse::after{content:'';position:absolute;left:50%;bottom:-18px;width:30px;height:19px;translate:-50% 0;background:var(--sun);clip-path:polygon(0 0,100% 0,50% 100%)}
+.heard{box-shadow:0 0 0 5px var(--good)}
 .trace{position:relative}.wrote{position:absolute;inset:0;margin:auto;width:86%;height:56%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;font-size:min(22vw,14vh);line-height:1.1;box-shadow:0 8px 24px #20295c44}.wrote>svg{width:1em;height:1em;flex:none}.wrote .word{height:min(9vh,70px);width:100%}.wrote .word svg{height:100%;width:auto;flex:0 1 auto}
 .day{transform-origin:50% 92%}.day.sway{animation:sway 2.6s ease-in-out infinite}.day.jump{animation:jump 1.5s ease-in-out infinite}.day.wob{animation:wob 2s ease-in-out infinite}.day.nodm{animation:nodm 3.4s ease-in-out infinite}.day.pray .lid{display:none}
 @keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}@keyframes jump{0%,60%,100%{transform:none}12%{transform:scale(1.05,.93)}35%{transform:translateY(-7%) scale(.97,1.04)}}@keyframes wob{50%{transform:translateY(-5%) rotate(3deg)}}@keyframes nodm{0%,100%{transform:none}50%{transform:scale(1.02,.95)}}
@@ -152,7 +155,7 @@ h2.who{display:table;margin:22px auto 12px}
 <body>
 <div id="ground"></div>
 <main id="app"></main>
-<script src="data.js?v=14"></script>
+<script src="data.js?v=15"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s), app = $('#app');
@@ -235,11 +238,13 @@ document.addEventListener('pointerup', unlock, true);
 window.AUDIO = {}; let base;
 function loadBase(){ return base ||= new Promise((res,rej) => { const s = document.createElement('script'); s.src = 'audio.js?v=14'; s.onload = () => { document.querySelector('.loading')?.remove(); res(); }; s.onerror = () => { base = null; s.remove(); rej(new Error('audio')); }; document.head.append(s); }); }
 const soundReady = () => !!AUDIO.k_hi;
+// 성경 말씀 소리는 마지막에 받는다
+let bible; const loadBible = () => bible ||= new Promise((res,rej) => { const s = document.createElement('script'); s.src = 'audio-bible.js?v=1'; s.onload = res; s.onerror = () => { bible = null; s.remove(); rej(new Error('audio-bible')); }; document.head.append(s); });
 let more; async function loadMore(){ await loadBase(); return more ||= new Promise((res,rej) => { const s = document.createElement('script'); s.src = 'audio-speak.js?v=5'; s.onload = res; s.onerror = () => { more = null; s.remove(); rej(new Error('audio-speak')); }; document.head.append(s); }); }
-(function get(n){ loadMore().catch(() => { if (n < 6) setTimeout(get, 3000, n+1); }); })(0);   // 인터넷이 끊기면 다시 받는다
+(function get(n){ loadMore().then(loadBible).catch(() => { if (n < 6) setTimeout(get, 3000, n+1); }); })(0);   // 인터넷이 끊기면 다시 받는다
 async function buf(k){
   if (bufs[k]) return bufs[k];
-  if (!AUDIO[k]) await loadBase(); if (!AUDIO[k]) await loadMore();
+  if (!AUDIO[k]) await loadBase(); if (!AUDIO[k]) await (k[0] === 'b' ? loadBible() : loadMore());
   const s = atob(AUDIO[k]), u = new Uint8Array(s.length); for (let i=0;i<s.length;i++) u[i]=s.charCodeAt(i);
   return bufs[k] = loud(await new Promise((r,j)=>ctx.decodeAudioData(u.buffer, r, j)));
 }
@@ -1000,8 +1005,17 @@ function home(){
   g.onkeydown = e => { if (e.key === 'Enter') parent(); }; g.oncontextmenu = e => e.preventDefault();
   const st = el(`<section class="stage"><h1>냠냠 <b>ABC</b></h1><button class="daily" aria-label="모모">${momoDay('min(54vw,27vh)')}<em>${DAYS[dayNo()][0]}</em></button><div class="stars" aria-label="${stepNow()}단계, 별 ${n}개"><b class="step">${stepNow()}단계</b>${[0,1,2].map(i=>`<span class="${i<n?'on':''}">⭐</span>`).join('')}</div><button class="big play" aria-label="시작">${I.play}</button><div class="row"><button class="pill" style="background:var(--sun)"><em>🎤</em>말하기</button><button class="pill"><em>🔤</em>글자 고르기</button><button class="pill"><em>🎁</em>스티커</button><button class="pill"><em>🏫</em>학교 말</button></div></section>`);
   const line = strip(); line.onclick = board; app.append(bar, st); const b = st.querySelectorAll('button'); b[1].before(line); if (!soundReady()) b[1].before(el('<div class="loading">🎵 소리 준비 중…</div>'));
-  b[0].onclick = () => { hush(); anim(b[0],'hop'); const first = S.hi !== today(); S.hi = today(); save(); poke(say(first || !rnd(3) ? 'k_day'+dayNo() : !rnd(5) ? love() : fresh(['k_hi','k_hi2','k_hi3', ...HELLO]))); };
+  b[0].onclick = () => { anim(b[0],'hop'); verse(); };
   b[1].onclick = () => run(()=>session()); b[2].onclick = speakHome; b[3].onclick = board; b[4].onclick = book; b[5].onclick = () => school();
+}
+// 모모를 누르면 성경 말씀이 말풍선과 목소리로 나온다. 누를 때마다 다음 말씀으로, 50개를 다 돌면 처음부터
+let verseT;
+function verse(){
+  const i = (S.bv||0) % VERSES.length, [t, ref] = VERSES[i]; S.bv = i+1; save(); clearTimeout(verseT); hush();
+  document.querySelectorAll('.nudge,.verse').forEach(x => x.remove());
+  const b = el(`<button class="verse in" aria-live="polite"><span>${t}</span><small>${ref}</small></button>`), off = () => b.remove(), ok = guard(); b.onclick = () => { hush(); off(); };
+  app.style.setProperty('--momo', document.querySelector('.daily').getBoundingClientRect().top-app.getBoundingClientRect().top-6+'px'); app.append(b);   // 모모 머리 바로 위에 놓는다
+  poke((async () => { const done = await say('b_'+i); ok(); if (done) verseT = setTimeout(off, 6000); })());   // 다 읽은 뒤에도 잠시 남겨 둔다
 }
 function sub(title){
   gen++; hush(); app.innerHTML = ''; app.className = '';
@@ -1048,7 +1062,7 @@ function nudge(){
   if (document.querySelector('.ten')){ document.querySelector('.ten + .row .pill').classList.add('glow'); return speak('k_idlep'); }
   if (document.querySelector('.pcard')) return speak('k_schgift');
   if (!document.querySelector('.home h1')) return;
-  document.querySelector('.nudge')?.remove(); S.ng = (S.ng||0)+1;
+  document.querySelectorAll('.nudge,.verse').forEach(x => x.remove()); S.ng = (S.ng||0)+1;
   if (S.ng % 2 === 0){   // 글자와 학교 말을 번갈아 권한다
     save(); const b = el(`<button class="nudge card in" aria-label="학교 말 공부하기">${momo('76px')}<span>학교 말 같이 공부하자!</span><b style="font-size:58px">🏫</b></button>`); b.onclick = () => school(); app.append(b); return speak(fresh(['k_schcall1','k_schcall2']));
   }

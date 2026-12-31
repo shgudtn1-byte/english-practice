@@ -24,11 +24,15 @@ LATE|={k for k in ['k_'+x for x in d['SAY_KO']]+['e_'+x for x in d['SAY_EN']] if
 jobs+=[(f'vs_{i}',EN,x[0].upper()+x[1:]+'.','-18%','+0Hz') for i,x in enumerate(d['NAMES'])]
 jobs+=[('e_'+k,EN,t,'+0%','+0Hz') for k,t in d['SAY_EN'].items()]
 jobs+=[('k_'+k,KO,t,'-4%','+0Hz') for k,t in d['SAY_KO'].items()]
+def ref(r):  # '시편 23:1' -> '시편 23편 1절'
+    k,n=r.split();c,v=n.split(':');return f"{k} {c}{'편' if k=='시편' else '장'} "+'절부터 '.join(v.split('-'))+'절 말씀.'
+jobs+=[(f'b_{i}',KO,x[0]+' '+ref(x[1]),'-10%','+0Hz') for i,x in enumerate(d['VERSES'])]   # 성경 말씀은 audio-bible.js에 담는다
 # 이미 있는 소리는 그대로 두고 없는 것만 만든다 (모두 다시: --all)
 out={}
 if '--all' not in sys.argv:
     out=json.loads(open(R+'/audio.js').read().strip()[len('window.AUDIO='):-1])
     if os.path.exists(R+'/audio-speak.js'):out.update(json.loads(open(R+'/audio-speak.js').read().strip()[len('Object.assign(AUDIO,'):-2]))
+    if os.path.exists(R+'/audio-bible.js'):out.update(json.loads(open(R+'/audio-bible.js').read().strip()[len('Object.assign(AUDIO,'):-2]))
     jobs=[j for j in jobs if j[0] not in out]
 async def fetch():
     sem=asyncio.Semaphore(4)
@@ -53,6 +57,7 @@ def add(k,w):
     m=T+'/o.m4a';subprocess.run(['afconvert','-f','m4af','-d','aac@24000','-b','48000',w,m],check=True);out[k]=base64.b64encode(open(m,'rb').read()).decode()
 for c in string.ascii_lowercase:'p_'+c in out or add('p_'+c,f'{T}/ph/{c}.wav')
 for j in jobs:add(j[0],tidy(j[0]))
-open(R+'/audio.js','w').write('window.AUDIO='+json.dumps({k:v for k,v in out.items() if k[0]!='v' and k not in LATE})+';\n')
+open(R+'/audio.js','w').write('window.AUDIO='+json.dumps({k:v for k,v in out.items() if k[0] not in 'vb' and k not in LATE})+';\n')
 open(R+'/audio-speak.js','w').write('Object.assign(AUDIO,'+json.dumps({k:v for k,v in out.items() if k[0]=='v' or k in LATE})+');\n')
+open(R+'/audio-bible.js','w').write('Object.assign(AUDIO,'+json.dumps({k:v for k,v in out.items() if k[0]=='b'})+');\n')
 print(len(out),'sounds',os.path.getsize(R+'/audio.js')//1024,'KB')
