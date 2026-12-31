@@ -327,10 +327,10 @@ let spoke = false; const said = [], many = (k, n) => Array.from({length:n}, (_,i
 // 아직 받지 못한 소리는 빼고, 목록의 절반 넘게 다른 말을 한 뒤에야 같은 말을 다시 한다
 function fresh(all){ const got = all.filter(k => AUDIO[k]), list = got.length ? got : all, late = said.slice(-Math.ceil(list.length*.6)), ks = list.filter(k => !late.includes(k)), k = (ks.length ? ks : list)[rnd((ks.length||list.length))]; said.push(k); if (said.length > 80) said.shift(); return k; }
 const OOPS = ['k_again', ...many('k_again',10).slice(1)];
-// 루카스가 가장 좋아하는 말 '나는 루카스가 좋아!'를 칭찬 네 번에 한 번은 꼭 들려준다. 그 말 그대로와 비슷한 말을 번갈아 한다
+// 루카스가 가장 좋아하는 말 '나는 루카스가 좋아!'를 가끔 들려준다: 칭찬 열두 번에 한 번, 스티커 세 개에 한 번. 너무 잦으면 아이가 질려 한다
 let praised = 0, hugs = 0;
-const love = () => hugs++ % 2 ? fresh(many('k_love',16).slice(1)) : 'k_love1';
-const cheer = () => { const v = spoke; spoke = false; if (++praised % 4 === 2 && AUDIO.k_love1) return love(); return fresh(v && rnd(2) ? many('k_v',14) : ['e_great','e_awesome','e_did', ...many('e_l',20), ...many('k_c',34)]); };
+const love = () => hugs++ % 3 ? fresh(many('k_love',16).slice(1)) : 'k_love1';
+const cheer = () => { const v = spoke; spoke = false; if (++praised % 12 === 6 && AUDIO.k_love1) return love(); return fresh(v && rnd(2) ? many('k_v',14) : ['e_great','e_awesome','e_did', ...many('e_l',20), ...many('k_c',34)]); };
 
 /* ---------- 그림 ---------- */
 const vowel = c => 'aeiou'.includes(c.toLowerCase());
@@ -858,7 +858,7 @@ let lastPlay = [plan, home];   // 별 세 개가 차면 하던 놀이로 이어 
 const HELLO = ['k_hi4','k_hi5','k_hi6','k_hi7','k_hi8','k_hi9']; let greeted = false, newOne = false;   // newOne: 이번 판에 새 글자에 도전했다
 async function session(mk = plan, back = home, next = mk){
   if (S.micOk) await Promise.race([openMic().catch(()=>{}), wait(2500)]);   // 놀이 전에 마이크를 켜 두어 첫소리를 놓치지 않는다
-  if (!greeted){ greeted = true; trailN = 0; frame(); replay = null; stage.append(el(`<div>${momoDay('min(56vw,44vh)')}</div>`)); const first = S.hi !== today(); S.hi = today(); save(); await say(first ? 'k_day'+dayNo() : fresh(HELLO), 200, 'k_love1'); await wait(250); }
+  if (!greeted){ greeted = true; trailN = 0; frame(); replay = null; stage.append(el(`<div>${momoDay('min(56vw,44vh)')}</div>`)); const first = S.hi !== today(); S.hi = today(); save(); await say(first ? 'k_day'+dayNo() : fresh(HELLO)); await wait(250); }
   const gs = mk(); lastPlay = [next, next === mk ? back : home];
   const had = doneAll();  trailN = gs.length; playing = true; asked = newOne = false;
   for (trailI = 0; trailI < gs.length; trailI++){ replay = null; await gs[trailI](); }
@@ -902,7 +902,7 @@ async function reward(back = home){
   stage.append(el(`<div>${momo('min(50vw,32vh)')}</div>`), row); poke(say('k_gift'));
   const ok = guard(); await new Promise(r => bs.forEach(b => b.onclick = () => { bs.forEach(x => { x.onclick = null; if (x !== b) x.style.visibility = 'hidden'; }); r(); })); ok();
   fx.win(); confetti(); row.innerHTML = ''; row.append(el(`<div class="in" style="font-size:min(44vw,24vh);line-height:1">${got}</div>`));
-  await say('k_got', 200, 'vs_'+ALL.indexOf(got)); await say(200, fresh(many(newOne ? 'k_done' : 'k_go', newOne ? 4 : 22)), 250, love()); newOne = false; await wait(400);
+  await say('k_got', 200, 'vs_'+ALL.indexOf(got)); await say(200, fresh(many(newOne ? 'k_done' : 'k_go', newOne ? 4 : 22)), ...(S.stickers.length % 3 ? [] : [250, love()])); newOne = false; await wait(400);
   if (await prize()) return;
   if (starsNow() === 0) return stepUp(); back();
 }
@@ -1000,7 +1000,7 @@ function home(){
   g.onkeydown = e => { if (e.key === 'Enter') parent(); }; g.oncontextmenu = e => e.preventDefault();
   const st = el(`<section class="stage"><h1>냠냠 <b>ABC</b></h1><button class="daily" aria-label="모모">${momoDay('min(54vw,27vh)')}<em>${DAYS[dayNo()][0]}</em></button><div class="stars" aria-label="${stepNow()}단계, 별 ${n}개"><b class="step">${stepNow()}단계</b>${[0,1,2].map(i=>`<span class="${i<n?'on':''}">⭐</span>`).join('')}</div><button class="big play" aria-label="시작">${I.play}</button><div class="row"><button class="pill" style="background:var(--sun)"><em>🎤</em>말하기</button><button class="pill"><em>🔤</em>글자 고르기</button><button class="pill"><em>🎁</em>스티커</button><button class="pill"><em>🏫</em>학교 말</button></div></section>`);
   const line = strip(); line.onclick = board; app.append(bar, st); const b = st.querySelectorAll('button'); b[1].before(line); if (!soundReady()) b[1].before(el('<div class="loading">🎵 소리 준비 중…</div>'));
-  b[0].onclick = () => { hush(); anim(b[0],'hop'); const first = S.hi !== today(); S.hi = today(); save(); poke(say(first || !rnd(3) ? 'k_day'+dayNo() : rnd(2) ? love() : fresh(['k_hi','k_hi2','k_hi3', ...HELLO]))); };
+  b[0].onclick = () => { hush(); anim(b[0],'hop'); const first = S.hi !== today(); S.hi = today(); save(); poke(say(first || !rnd(3) ? 'k_day'+dayNo() : !rnd(5) ? love() : fresh(['k_hi','k_hi2','k_hi3', ...HELLO]))); };
   b[1].onclick = () => run(()=>session()); b[2].onclick = speakHome; b[3].onclick = board; b[4].onclick = book; b[5].onclick = () => school();
 }
 function sub(title){
