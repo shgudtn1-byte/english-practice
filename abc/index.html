@@ -120,8 +120,12 @@ h2.who{display:table;margin:22px auto 12px}
 .day .it,.day .armL,.day .armR{transform-box:fill-box;transform-origin:center}.day .armR{transform-origin:0 100%;animation:wavea .8s ease-in-out infinite alternate}.day .armL{transform-origin:100% 100%;animation:wavea .8s ease-in-out infinite alternate-reverse}@keyframes wavea{from{transform:rotate(-9deg)}to{transform:rotate(13deg)}}
 .it.flo{animation:flo 2s ease-in-out infinite alternate}.it.twin{animation:twin .9s ease-in-out infinite alternate}.it.bobb{animation:bobb 1.3s ease-in-out infinite alternate}.it.nodd{animation:nodd 1.6s ease-in-out infinite alternate}.it.beat{animation:beat .7s ease-in-out infinite alternate}.it.spin{animation:spin 9s linear infinite}.it.fly{animation:fly 2.4s ease-in-out infinite alternate}.it.ring{animation:nodd .4s ease-in-out infinite alternate}.it.b{animation-delay:-.6s}
 @keyframes flo{to{transform:translateY(-16px) rotate(10deg)}}@keyframes twin{from{transform:scale(.7);opacity:.5}}@keyframes bobb{to{transform:translateY(-9px)}}@keyframes nodd{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}@keyframes beat{to{transform:scale(1.15)}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes fly{to{transform:translate(-14px,-14px)}}
-.daily{position:relative}.daily>em{position:absolute;left:calc(100% + min(7vw,64px));top:4%;width:max-content;max-width:min(24vw,220px);font-style:normal;font-weight:900;font-size:20px;line-height:1.3;background:var(--card);border-radius:18px;padding:10px 16px;box-shadow:0 3px 10px #20295c26}@media(max-width:640px){.daily>em{display:none}}
+.daily{position:relative}.daily>em{position:absolute;left:calc(100% + min(7vw,64px));top:4%;width:max-content;max-width:min(24vw,230px);font-style:normal;font-weight:900;font-size:20px;line-height:1.3;background:var(--card);border-radius:18px;padding:10px 16px;box-shadow:0 3px 10px #20295c26}.daily>em small{display:block;margin-top:3px;font-size:16px;color:#C2410C}@media(max-width:640px){.daily>em{display:none}}
 @media(prefers-reduced-motion:reduce){.day,.day *{animation:none!important}}
+.today{padding:20px 30px;max-width:min(92vw,760px);text-align:center;font-size:min(5.4vw,32px);font-weight:900;line-height:1.35;word-break:keep-all;text-wrap:balance}.today small{display:block;margin-top:8px;font-size:min(3.8vw,20px);color:#5C6F92}
+.runday{font-size:min(9vw,56px);font-weight:900}.runday b{color:#C2410C;font-size:1.35em}.won{padding:12px 28px;text-align:center;font-size:min(13vw,72px);line-height:1.2}.won small{display:block;font-size:min(8vw,42px)}.nextgift{padding:14px 28px;font-size:min(5.4vw,30px);font-weight:900}
+.stars .fire{font-size:min(4vw,20px);font-weight:900;background:#fff;color:#C2410C;border-radius:99px;padding:8px 14px;margin-left:8px;white-space:nowrap}.stars .fire.try{background:var(--sun);color:var(--ink)}
+.runbox{padding:14px 18px;margin:14px 0;text-align:center;font-weight:800;font-size:20px}.runbox b{color:#C2410C}.runbox div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}.runbox span{width:62px;padding:6px 0;border-radius:14px;background:var(--pale);font-size:32px;line-height:1.2}.runbox span.q{opacity:.55;font-size:24px}.runbox small{display:block;font-size:14px}
 .loading{font-size:20px;font-weight:800;background:var(--card);border-radius:99px;padding:8px 22px;animation:wait2 .8s infinite alternate}@keyframes wait2{to{opacity:.5}}
 .hold{position:fixed;inset:0;z-index:15;background:#20295c80;display:grid;place-items:center;padding:16px}.hold>.card{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 34px 30px;width:min(100%,620px)}.hold p{font-size:min(7vw,38px);font-weight:900;text-align:center}.hold .sm{font-size:min(5vw,26px);color:var(--momo2)}.hold .trail{flex:none;gap:8px}.hold .trail i{background:var(--pale)}.hold .trail i.now{background:var(--sun)}.hold .prize{font-size:26px!important;background:none!important;border:0!important}.hold .big{width:130px;height:130px}
 .dress{display:flex;align-items:center;gap:16px;margin-bottom:16px;padding-top:26px}.wear{width:62px;height:62px;font-size:36px;line-height:1;display:grid;place-items:center;border-radius:18px}.wear small{font-size:14px;font-weight:800}.wear.q{background:#ffffff70;box-shadow:none;color:#5E7A92}.wear.sel{background:var(--sun)}
@@ -155,14 +159,14 @@ h2.who{display:table;margin:22px auto 12px}
 <body>
 <div id="ground"></div>
 <main id="app"></main>
-<script src="data.js?v=15"></script>
+<script src="data.js?v=16"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s), app = $('#app');
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 const rnd = n => Math.floor(Math.random()*n);
 const shuffle = a => { a = [...a]; for (let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-const today = () => new Date().toLocaleDateString('sv');
+const ABJ = {timeZone:'Africa/Abidjan'}, today = () => new Date().toLocaleDateString('sv', ABJ);   // 기기 설정과 상관없이 아비장 날짜로 센다
 
 /* ---------- 저장 ---------- */
 const KEY = 'yum-abc-v1';
@@ -236,11 +240,11 @@ document.addEventListener('pointerup', unlock, true);
 // 말하기 2·3·5단계 소리는 따로 받아서 첫 화면이 빨리 뜬다
 // 첫 화면을 먼저 띄우고 소리는 뒤에서 받는다. 다 받기 전에는 첫 화면에 '소리 준비 중'이 보인다
 window.AUDIO = {}; let base;
-function loadBase(){ return base ||= new Promise((res,rej) => { const s = document.createElement('script'); s.src = 'audio.js?v=14'; s.onload = () => { document.querySelector('.loading')?.remove(); res(); }; s.onerror = () => { base = null; s.remove(); rej(new Error('audio')); }; document.head.append(s); }); }
+function loadBase(){ return base ||= new Promise((res,rej) => { const s = document.createElement('script'); s.src = 'audio.js?v=15'; s.onload = () => { document.querySelector('.loading')?.remove(); res(); }; s.onerror = () => { base = null; s.remove(); rej(new Error('audio')); }; document.head.append(s); }); }
 const soundReady = () => !!AUDIO.k_hi;
 // 성경 말씀 소리는 마지막에 받는다
-let bible; const loadBible = () => bible ||= new Promise((res,rej) => { const s = document.createElement('script'); s.src = 'audio-bible.js?v=1'; s.onload = res; s.onerror = () => { bible = null; s.remove(); rej(new Error('audio-bible')); }; document.head.append(s); });
-let more; async function loadMore(){ await loadBase(); return more ||= new Promise((res,rej) => { const s = document.createElement('script'); s.src = 'audio-speak.js?v=5'; s.onload = res; s.onerror = () => { more = null; s.remove(); rej(new Error('audio-speak')); }; document.head.append(s); }); }
+let bible; const loadBible = () => bible ||= new Promise((res,rej) => { const s = document.createElement('script'); s.src = 'audio-bible.js?v=2'; s.onload = res; s.onerror = () => { bible = null; s.remove(); rej(new Error('audio-bible')); }; document.head.append(s); });
+let more; async function loadMore(){ await loadBase(); return more ||= new Promise((res,rej) => { const s = document.createElement('script'); s.src = 'audio-speak.js?v=6'; s.onload = res; s.onerror = () => { more = null; s.remove(); rej(new Error('audio-speak')); }; document.head.append(s); }); }
 (function get(n){ loadMore().then(loadBible).catch(() => { if (n < 6) setTimeout(get, 3000, n+1); }); })(0);   // 인터넷이 끊기면 다시 받는다
 async function buf(k){
   if (bufs[k]) return bufs[k];
@@ -388,7 +392,7 @@ const DAYS = [
   ["🌟 메리 크리스마스!",'up','jump',[["🌟", 100, -12, 56, "twin"], ["🎄", -34, 138, 72, ""], ["👼", 236, 140, 58, "bobb"]]],
   ["🌅 예수님이 살아나셨어!",'up','jump',[["🌅", -36, 136, 68, ""], ["🌷", 226, 150, 52, "bobb"], ["🦋", 212, 16, 36, "fly"]]],
   ["🎉 새해 축복해!",'up','jump',[["🎉", -22, 36, 48, "flo"], ["🎊", 222, 36, 48, "flo b"], ["🙌", 236, 142, 48, "bobb"]]]];
-function dayNo(d = new Date()){
+function dayNo(d = new Date(today()+'T12:00')){
   const m = d.getMonth()+1, n = d.getDate(), y = d.getFullYear(); if (m === 12 && (n === 24 || n === 25)) return 16; if (m === 1 && n === 1) return 18;
   const a = y%19, b = y/100|0, c = y%100, h = (19*a+b-(b>>2)-((b-((b+8)/25|0)+1)/3|0)+15)%30, l = (32+2*(b%4)+2*(c>>2)-h-c%4)%7, k = (a+11*h+22*l)/451|0, e = h+l-7*k+114;   // 부활절 날짜
   if (m === (e/31|0) && n === e%31+1) return 17; if (d.getDay() === 0) return 15;
@@ -866,10 +870,33 @@ async function session(mk = plan, back = home, next = mk){
   if (!greeted){ greeted = true; trailN = 0; frame(); replay = null; stage.append(el(`<div>${momoDay('min(56vw,44vh)')}</div>`)); const first = S.hi !== today(); S.hi = today(); save(); await say(first ? 'k_day'+dayNo() : fresh(HELLO)); await wait(250); }
   const gs = mk(); lastPlay = [next, next === mk ? back : home];
   const had = doneAll();  trailN = gs.length; playing = true; asked = newOne = false;
-  for (trailI = 0; trailI < gs.length; trailI++){ replay = null; await gs[trailI](); }
+  for (trailI = 0; trailI < gs.length; trailI++){ replay = null; await gs[trailI](); if (gs.length > 3 && trailI === (gs.length>>1)-1) await verseBreak(); }
   playing = false; const got = doneAll().filter(c => !had.includes(c)); if (got.length) await mastered(got);
   if (gs.after) await gs.after();
   await reward(back);
+}
+// 한 판의 가운데에서 한 번, 오늘의 말씀을 들려주고 쉬어 간다. 노란 단추를 누르면 바로 이어서 한다
+async function verseBreak(){
+  const i = verseNo(), [t, ref] = VERSES[i], ok = guard(); S.vd = today(); save(); frame(); replay = () => say('b_'+i);
+  const go = el(`<button class="big play" style="width:110px;height:110px" aria-label="이어서 하기">${I.next}</button>`), tap = new Promise(r => { go.onclick = () => { hush(); r(); }; });
+  stage.append(el(`<div>${momoDay('min(46vw,32vh)')}</div>`), el(`<div class="card in today"><span>${t}</span><small>📖 ${ref}</small></div>`), go);
+  await Promise.race([tap, (async () => { if (await say(fresh(many('k_vin',4)), 300, 'b_'+i)) await wait(900); else await tap; })()]); ok();
+}
+/* 매일 하기: 하루에 한 판이라도 끝내면 그날은 한 것이다. 며칠째 이어졌는지 세고, 정해진 날마다 배지와 스티커를 준다 */
+const MILES = [[2,'🌱',1],[3,'🌿',1],[5,'🌷',2],[7,'🌳',3],[10,'🍎',3],[14,'🍇',3],[21,'🕊️',4],[30,'⛵',5],[40,'🌈',5],[50,'🏆',10],[100,'💎',10]];
+const dayKey = n => new Date(Date.parse(today())-n*864e5).toISOString().slice(0,10);
+const streak = () => { let i = S.days[today()] ? 0 : 1, n = 0; while (S.days[dayKey(i)]){ n++; i++; } return n; };   // 오늘 아직 안 했으면 어제까지 이어진 날
+const best = () => Math.max(S.sb||0, streak());
+// 그날 첫 판을 끝냈을 때 한 번 나온다
+async function daily(){
+  const n = streak(), from = dayKey(n-1), r = S.run?.from === from ? S.run : (S.run = {from, got:[]}); S.sb = best();
+  const now = MILES.filter(m => m[0] <= n && !r.got.includes(m[0])), won = []; now.forEach(m => { r.got.push(m[0]); if (!(S.bdg ||= []).includes(m[0])) S.bdg.push(m[0]); for (let k = 0; k < m[2]; k++){ const s = nextSticker(); S.stickers.push(s); won.push(s); } }); save();   // 먼저 저장해, 중간에 나가도 선물이 남는다
+  const next = MILES.find(m => m[0] > n), ok = guard(); frame(); replay = null; fx.win(); confetti();
+  const go = el(`<button class="big play auto" aria-label="다음">${I.next}</button>`), tap = new Promise(res => { go.onclick = res; });
+  stage.append(el(`<div class="runday in">🔥 <b>${n}</b>일${n > 1 ? ' 연속!' : '째!'}</div>`), el(`<div>${momo('min(44vw,23vh)')}</div>`),
+    now.length ? el(`<div class="card in won"><div>${now.map(m => m[1]).join(' ')}</div><small>${won.join(' ')}</small></div>`) : el(`<p class="card nextgift">${next ? `${next[0]-n}일 더 하면 ${next[1]} 선물!` : '정말 최고야!'}</p>`), go);
+  const talk = say(...(n === 1 ? ['k_run1'] : [n > 50 ? 'k_runmore' : n === 50 ? 'k_run50' : 'bs_'+n, 250, now.length ? 'k_rungift' : 'k_runnext']));
+  await Promise.race([tap, (async () => { await talk; await wait(2500); })()]); ok(); hush();
 }
 // 이번 판에 새로 뗀 글자를 축하한다
 async function mastered(cs){
@@ -908,6 +935,7 @@ async function reward(back = home){
   const ok = guard(); await new Promise(r => bs.forEach(b => b.onclick = () => { bs.forEach(x => { x.onclick = null; if (x !== b) x.style.visibility = 'hidden'; }); r(); })); ok();
   fx.win(); confetti(); row.innerHTML = ''; row.append(el(`<div class="in" style="font-size:min(44vw,24vh);line-height:1">${got}</div>`));
   await say('k_got', 200, 'vs_'+ALL.indexOf(got)); await say(200, fresh(many(newOne ? 'k_done' : 'k_go', newOne ? 4 : 22)), ...(S.stickers.length % 3 ? [] : [250, love()])); newOne = false; await wait(400);
+  if (S.days[d] === 1) await daily();
   if (await prize()) return;
   if (starsNow() === 0) return stepUp(); back();
 }
@@ -997,25 +1025,36 @@ function letterHome(c, hit){
 }
 
 /* ---------- 홈·글자판·스티커·부모 ---------- */
+const runPill = () => { const n = streak(), did = !!S.days[today()]; return `<b class="fire ${did?'':'try'}">🔥 ${did ? n+'일 연속' : n ? n+1+'일 도전!' : '오늘 시작!'}</b>`; };
 function home(){
   closeMic(); playing = held = false; document.querySelector('.hold')?.remove(); gen++; hush(); replay = null; app.innerHTML = ''; app.className = 'home';
   const n = starsNow();
   const bar = el(`<div class="bar"><div style="flex:1"></div><button class="rnd" aria-label="부모님 (길게 누르기)">${I.gear}</button></div>`), g = bar.lastChild;
   let t; g.onpointerdown = () => { t = setTimeout(parent, 1200); }; g.onpointerup = g.onpointerleave = g.onpointercancel = () => clearTimeout(t);
   g.onkeydown = e => { if (e.key === 'Enter') parent(); }; g.oncontextmenu = e => e.preventDefault();
-  const st = el(`<section class="stage"><h1>냠냠 <b>ABC</b></h1><button class="daily" aria-label="모모">${momoDay('min(54vw,27vh)')}<em>${DAYS[dayNo()][0]}</em></button><div class="stars" aria-label="${stepNow()}단계, 별 ${n}개"><b class="step">${stepNow()}단계</b>${[0,1,2].map(i=>`<span class="${i<n?'on':''}">⭐</span>`).join('')}</div><button class="big play" aria-label="시작">${I.play}</button><div class="row"><button class="pill" style="background:var(--sun)"><em>🎤</em>말하기</button><button class="pill"><em>🔤</em>글자 고르기</button><button class="pill"><em>🎁</em>스티커</button><button class="pill"><em>🏫</em>학교 말</button></div></section>`);
+  const st = el(`<section class="stage"><h1>냠냠 <b>ABC</b></h1><button class="daily" aria-label="모모">${momoDay('min(54vw,27vh)')}<em>${DAYS[dayNo()][0]}<small>📖 오늘의 말씀 듣기</small></em></button><div class="stars" aria-label="${stepNow()}단계, 별 ${n}개"><b class="step">${stepNow()}단계</b>${[0,1,2].map(i=>`<span class="${i<n?'on':''}">⭐</span>`).join('')}${runPill()}</div><button class="big play" aria-label="시작">${I.play}</button><div class="row"><button class="pill" style="background:var(--sun)"><em>🎤</em>말하기</button><button class="pill"><em>🔤</em>글자 고르기</button><button class="pill"><em>🎁</em>스티커</button><button class="pill"><em>🏫</em>학교 말</button></div></section>`);
   const line = strip(); line.onclick = board; app.append(bar, st); const b = st.querySelectorAll('button'); b[1].before(line); if (!soundReady()) b[1].before(el('<div class="loading">🎵 소리 준비 중…</div>'));
-  b[0].onclick = () => { anim(b[0],'hop'); verse(); };
+  b[0].onclick = () => { anim(b[0],'hop'); patMomo(); }; b[0].querySelector('em').onclick = e => { e.stopPropagation(); verse(); };
   b[1].onclick = () => run(()=>session()); b[2].onclick = speakHome; b[3].onclick = board; b[4].onclick = book; b[5].onclick = () => school();
 }
-// 모모를 누르면 성경 말씀이 말풍선과 목소리로 나온다. 누를 때마다 다음 말씀으로, 50개를 다 돌면 처음부터
-let verseT;
-function verse(){
-  const i = (S.bv||0) % VERSES.length, [t, ref] = VERSES[i]; S.bv = i+1; save(); clearTimeout(verseT); hush();
-  document.querySelectorAll('.nudge,.verse').forEach(x => x.remove());
-  const b = el(`<button class="verse in" aria-live="polite"><span>${t}</span><small>${ref}</small></button>`), off = () => b.remove(), ok = guard(); b.onclick = () => { hush(); off(); };
+// 말씀은 하루에 하나. 아비장 날짜가 바뀌면 다음 말씀으로 넘어가고, 50개를 다 돌면 처음부터
+const dayCount = () => Math.round((Date.parse(today())-Date.parse('2026-12-31'))/864e5), verseNo = () => ((dayCount() % VERSES.length)+VERSES.length) % VERSES.length;
+let bubT, pats = 0, offered = 0;
+function bubble(text, small, key, stay){
+  clearTimeout(bubT); hush(); document.querySelectorAll('.nudge,.verse').forEach(x => x.remove());
+  const b = el(`<button class="verse in" aria-live="polite"><span>${text}</span>${small ? `<small>${small}</small>` : ''}</button>`), off = () => b.remove(), ok = guard(); b.onclick = () => { hush(); off(); };
   app.style.setProperty('--momo', document.querySelector('.daily').getBoundingClientRect().top-app.getBoundingClientRect().top-6+'px'); app.append(b);   // 모모 머리 바로 위에 놓는다
-  poke((async () => { const done = await say('b_'+i); ok(); if (done) verseT = setTimeout(off, 6000); })());   // 다 읽은 뒤에도 잠시 남겨 둔다
+  poke((async () => { const done = await say(key); ok(); if (done) bubT = setTimeout(off, stay); })());   // 다 말한 뒤에도 잠시 남겨 둔다
+}
+function verse(){ const i = verseNo(), [t, ref] = VERSES[i]; S.vd = today(); save(); bubble(t, '📖 '+ref, 'b_'+i, 6000); }
+// 모모를 누르면: 그날 처음에는 오늘의 말씀, 다음부터는 응원의 말. 세 번째마다 글자나 학교 말을 권하고, 그때 또 누르면 바로 공부로 간다
+function patMomo(){
+  const card = document.querySelector('.nudge');
+  if (card){ if (performance.now()-offered > 1500) card.click(); return; }
+  if (S.vd !== today()){ pats = 0; return verse(); }
+  if (++pats % 3 === 0) return offer();
+  if (pats === 1 && !S.days[today()] && streak()) return bubble(SAY_KO.rungo, `🔥 연속 ${streak()+1}일 도전!`, 'k_rungo', 3000);
+  const k = fresh(many('k_pat',20)); bubble(SAY_KO[k.slice(2)], '', k, 2500);
 }
 function sub(title){
   gen++; hush(); app.innerHTML = ''; app.className = '';
@@ -1061,7 +1100,11 @@ function nudge(){
   if (document.querySelector('.cell')) return ctx && suggest();
   if (document.querySelector('.ten')){ document.querySelector('.ten + .row .pill').classList.add('glow'); return speak('k_idlep'); }
   if (document.querySelector('.pcard')) return speak('k_schgift');
-  if (!document.querySelector('.home h1')) return;
+  if (document.querySelector('.home h1')) offer();
+}
+// 첫 화면에서 글자와 학교 말을 번갈아 권하는 카드. 누르면 바로 공부로 간다
+function offer(){
+  const speak = (...k) => { if (ctx) poke(say(...k)); }; clearTimeout(bubT); hush(); offered = performance.now();
   document.querySelectorAll('.nudge,.verse').forEach(x => x.remove()); S.ng = (S.ng||0)+1;
   if (S.ng % 2 === 0){   // 글자와 학교 말을 번갈아 권한다
     save(); const b = el(`<button class="nudge card in" aria-label="학교 말 공부하기">${momo('76px')}<span>학교 말 같이 공부하자!</span><b style="font-size:58px">🏫</b></button>`); b.onclick = () => school(); app.append(b); return speak(fresh(['k_schcall1','k_schcall2']));
@@ -1079,6 +1122,7 @@ function book(){
   const g = sub('스티커'), box = g.parentNode, open = full(), n = S.stickers; g.remove();
   const top = el(`<div class="dress"><button aria-label="모모">${momo('150px')}</button><div class="row home" style="flex-wrap:wrap;gap:10px;width:auto;flex:1"></div></div>`), wr = top.lastChild; box.append(top);
   const show = () => { top.firstChild.innerHTML = momo('150px'); wr.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.w === S.wear)); };
+  box.append(el(`<div class="card runbox"><p>🔥 지금 연속 <b>${streak()}일</b> · 가장 길게 <b>${best()}일</b></p><div>${MILES.map(([n,e]) => `<span class="${(S.bdg||[]).includes(n) ? '' : 'q'}" aria-label="연속 ${n}일 ${(S.bdg||[]).includes(n) ? '배지' : '아직'}">${(S.bdg||[]).includes(n) ? e : '🔒'}<small>${n}일</small></span>`).join('')}</div></div>`));
   WEAR.forEach(([w],i) => { const has = i < gifts() || w === '👑' && open; const b = el(`<button class="wear card ${has?'':'q'}" data-w="${has?w:''}" aria-label="${has?w:`스티커 ${(i+1)*10}개`}">${has ? w : `<small>${(i+1)*10}개</small>`}</button>`);
     b.onclick = () => { if (!has){ fx.no(); anim(b,'no'); return; } S.wear = S.wear === w ? '' : w; save(); fx.yes(); show(); anim(top.firstChild,'hop'); }; wr.append(b); });
   show();
@@ -1118,7 +1162,7 @@ function playground(at = S.pg||0){
 }
 function parent(){
   gen++; hush(); document.querySelector('.parent')?.remove();
-  const k = known(), wk = Array.from({length:7},(_,i)=>{ const d = new Date(); d.setDate(d.getDate()-6+i); return [ '일월화수목금토'[d.getDay()], S.days[d.toLocaleDateString('sv')]||0 ]; });
+  const k = known(), wk = Array.from({length:7},(_,i)=>{ const d = new Date(); const k = new Date(Date.parse(today())-(6-i)*864e5); return [ '일월화수목금토'[k.getUTCDay()], S.days[k.toISOString().slice(0,10)]||0 ]; });
   const nxt = ORDER[(S.at+1)%26], wd = Object.entries(S.words), good = wd.filter(([,x])=>x.ok>=3 && x.ok>x.no).map(x=>x[0]), hard = wd.filter(([,x])=>x.no>=2 && x.no>=x.ok).map(x=>x[0]);
   const p = el(`<div class="parent"><div><h2>부모님 화면</h2><p>하루 한두 판이면 충분합니다. 쓰기와 말하기가 많아 한 판은 7분쯤이고, 별 세 개를 모으면 저절로 다음 단계가 시작됩니다. 쉬려면 왼쪽 위 집 버튼을 누르세요. 누를 때마다 다음 글자가 나오고, 놀이에는 전에 배운 글자도 섞여 나옵니다.</p>
   <h3>최근 7일 (논 판 수)</h3><div class="week">${wk.map(([d,n])=>`<div>${d}<b>${n}</b></div>`).join('')}</div>
@@ -1128,6 +1172,7 @@ function parent(){
   <h3>말하기 ${S.sp.lv}단계 · 지금까지 ${S.sp.said}번 말함</h3><p>낱말 → 두 낱말 → 짧은 문장 → 학교 말 → 묻고 대답하기 순서입니다. 셋을 하나씩 말한 뒤 그 셋으로 중간 평가를 하고, 다음 셋도 똑같이 합니다. 네 판을 하면 저절로 다음 단계로 올라가고, 원하는 단계를 눌러 바로 할 수도 있습니다.<br>앱이 발음이 맞는지 채점하지는 않습니다. 아이가 자기 목소리와 원래 소리를 견주어 듣습니다.</p>
   <h3>다시 하고 싶은 글자</h3><p>첫 화면의 <b>글자 고르기</b>에서 A나 B를 누르면 그 글자만 다시 할 수 있습니다. 원래 순서는 그대로 이어집니다.</p>
   <h3>스티커</h3><p>한 판을 끝낼 때마다 하나씩 받습니다. 열 개마다 모모를 꾸미는 선물이 나오고, 1권 67개를 다 모으면 스티커 놀이터와 2권이 열립니다.</p>
+  <h3>매일 하기 · 지금 연속 ${streak()}일 (가장 길게 ${best()}일)</h3><p>하루에 한 판만 끝내면 그날은 한 것으로 셉니다. 아비장 시간 자정에 날이 바뀝니다. 연속 2·3·5·7·10·14·21·30·40·50·100일마다 배지와 스티커를 더 받습니다. 하루를 쉬면 1일부터 다시 세지만, 받은 배지와 스티커는 없어지지 않습니다.</p>
   <h3>진도</h3><p>A부터 Z까지 순서대로 나옵니다. Z까지 가면 아직 못 뗀 글자만 다시 A 쪽부터 나옵니다. 맞히면 1점, 틀리면 반 점이 빠지고 4점이 되면 뗀 글자입니다. 뗀 글자도 자꾸 틀리면 다시 나옵니다. </p>
   ${nxt?`<button class="btn" data-a="next">다음 글자 ${nxt.toUpperCase()}${nxt} 지금 배우기</button>`:''}<button class="btn sub" data-a="reset">기록 모두 지우기</button>
   <h3>같이 해 주세요</h3><p>글자 이름(비)보다 소리(ㅂ)를 먼저 익힙니다. 소리 뒤에 "으"를 길게 붙이지 않고 짧게 내 주세요. 빨간 글자는 모음입니다.<br>첫소리를 놓치지 않으려고 놀이하는 동안 마이크를 켜 두고, 첫 화면으로 가면 끕니다. 녹음한 목소리는 저장하거나 보내지 않습니다.</p>

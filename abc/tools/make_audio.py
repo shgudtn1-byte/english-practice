@@ -20,13 +20,14 @@ for i,x in enumerate(d['TALK']):jobs+=[(f'v5q_{i}',EN,x[0],'-8%','+0Hz'),(f'v5a_
 # 글자마다 넷째 단어부터는 audio-speak.js에 담는다
 LATE={'w_'+x[0] for v in d['WORDS'].values() for x in v[3:]}-{'w_'+x[0] for v in d['WORDS'].values() for x in v[:3]}-{'w_'+x[0] for x in d['CVC']}
 import re
-LATE|={k for k in ['k_'+x for x in d['SAY_KO']]+['e_'+x for x in d['SAY_EN']] if re.fullmatch(r'k_(c|v|go|love|dare|done|day|use|hear|schrep)\d+|k_again\d+|e_l\d+',k)}   # 칭찬 백 가지도 뒤에 받는다
+LATE|={k for k in ['k_'+x for x in d['SAY_KO']]+['e_'+x for x in d['SAY_EN']] if re.fullmatch(r'k_(c|v|go|love|dare|done|day|use|hear|schrep|pat|vin|run)\d+|k_run[a-z]+|k_again\d+|e_l\d+',k)}   # 칭찬 백 가지도 뒤에 받는다
 jobs+=[(f'vs_{i}',EN,x[0].upper()+x[1:]+'.','-18%','+0Hz') for i,x in enumerate(d['NAMES'])]
 jobs+=[('e_'+k,EN,t,'+0%','+0Hz') for k,t in d['SAY_EN'].items()]
 jobs+=[('k_'+k,KO,t,'-4%','+0Hz') for k,t in d['SAY_KO'].items()]
 def ref(r):  # '시편 23:1' -> '시편 23편 1절'
     k,n=r.split();c,v=n.split(':');return f"{k} {c}{'편' if k=='시편' else '장'} "+'절부터 '.join(v.split('-'))+'절 말씀.'
 jobs+=[(f'b_{i}',KO,x[0]+' '+ref(x[1]),'-10%','+0Hz') for i,x in enumerate(d['VERSES'])]   # 성경 말씀은 audio-bible.js에 담는다
+jobs+=[(f'bs_{n}',KO,f"우와, 루카스! {'이틀' if n==2 else '삼 일' if n==3 else str(n)+'일'} 연속으로 공부했어!",'-4%','+0Hz') for n in range(2,51)]   # 연속 기록
 # 이미 있는 소리는 그대로 두고 없는 것만 만든다 (모두 다시: --all)
 out={}
 if '--all' not in sys.argv:
