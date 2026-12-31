@@ -111,6 +111,7 @@ h2.who{display:table;margin:22px auto 12px}
 .rec{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:center;gap:16px;width:100%;height:118px;padding:14px;margin-bottom:14px;background:var(--sun);font-size:min(4.6vw,28px);font-weight:900}.rec .glyph{height:80px}
 .five{position:sticky;top:0;z-index:4;width:max-content;margin:0 auto 14px;padding:8px 20px;border-radius:99px;background:var(--card);box-shadow:0 3px 10px #20295c33}.five i:not(.now){background:var(--pale)}
 .nudge{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;translate:-50% 0;z-index:6;display:flex;align-items:center;justify-content:center;gap:14px;width:min(74vw,600px);height:112px;padding:12px;background:var(--sun);font-size:min(4.4vw,27px);font-weight:900;box-shadow:0 0 0 6px #fff,0 8px 24px #20295c55}.nudge .glyph{height:74px}.home:has(.nudge) h1{visibility:hidden}.heard{box-shadow:0 0 0 5px var(--good)}
+.trace{position:relative}.wrote{position:absolute;inset:0;margin:auto;width:86%;height:56%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;font-size:min(22vw,14vh);line-height:1.1;box-shadow:0 8px 24px #20295c44}.wrote>svg{width:1em;height:1em;flex:none}.wrote .word{height:min(9vh,70px);width:100%}.wrote .word svg{height:100%;width:auto;flex:0 1 auto}
 .loading{font-size:20px;font-weight:800;background:var(--card);border-radius:99px;padding:8px 22px;animation:wait2 .8s infinite alternate}@keyframes wait2{to{opacity:.5}}
 .hold{position:fixed;inset:0;z-index:15;background:#20295c80;display:grid;place-items:center;padding:16px}.hold>.card{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 34px 30px;width:min(100%,620px)}.hold p{font-size:min(7vw,38px);font-weight:900;text-align:center}.hold .sm{font-size:min(5vw,26px);color:var(--momo2)}.hold .trail{flex:none;gap:8px}.hold .trail i{background:var(--pale)}.hold .trail i.now{background:var(--sun)}.hold .prize{font-size:26px!important;background:none!important;border:0!important}.hold .big{width:130px;height:130px}
 .dress{display:flex;align-items:center;gap:16px;margin-bottom:16px;padding-top:26px}.wear{width:62px;height:62px;font-size:36px;line-height:1;display:grid;place-items:center;border-radius:18px}.wear small{font-size:14px;font-weight:800}.wear.q{background:#ffffff70;box-shadow:none;color:#5E7A92}.wear.sel{background:var(--sun)}
@@ -144,7 +145,7 @@ h2.who{display:table;margin:22px auto 12px}
 <body>
 <div id="ground"></div>
 <main id="app"></main>
-<script src="data.js?v=12"></script>
+<script src="data.js?v=13"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s), app = $('#app');
@@ -210,8 +211,9 @@ function unlock(e){
 function openCtx(){
     stale = dead = false; ctx = new (window.AudioContext||window.webkitAudioContext)();
     try { navigator.audioSession.type = mike ? 'play-and-record' : 'playback'; } catch {}   // 무음 스위치가 켜져 있어도 들리게
-    // 작은 소리는 키우고 큰 소리는 눌러, 찢어지지 않으면서 더 크게 들리게 한다
-    const g = ctx.createGain(), c = ctx.createDynamicsCompressor(), v = ctx.createGain(); v.gain.value = .68; g.gain.value = 2; c.threshold.value = -14; c.ratio.value = 12; c.attack.value = .002; c.release.value = .12; g.connect(c).connect(v).connect(ctx.destination); out = g; tail = v;
+    ctx.onstatechange = () => { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden) ctx.resume().catch(()=>{}); };   // 다른 소리에 끊기면 바로 다시 켠다
+    // 효과음의 길
+    const g = ctx.createGain(), c = ctx.createDynamicsCompressor(), v = ctx.createGain(); v.gain.value = .5; g.gain.value = 2; c.threshold.value = -14; c.ratio.value = 12; c.attack.value = .002; c.release.value = .12; g.connect(c).connect(v).connect(ctx.destination); out = g; tail = v;
     // 들리지 않을 만큼 작은 소리를 계속 흘려, 스피커나 블루투스가 잠들어 첫소리를 먹는 일을 막는다
     const hb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), hd = hb.getChannelData(0); for (let i=0;i<hd.length;i++) hd[i] = (Math.random()-.5)*.0001;
     const h = ctx.createBufferSource(); h.buffer = hb; h.loop = true; h.connect(ctx.destination); h.start();
@@ -224,7 +226,7 @@ document.addEventListener('pointerup', unlock, true);
 // 말하기 2·3·5단계 소리는 따로 받아서 첫 화면이 빨리 뜬다
 // 첫 화면을 먼저 띄우고 소리는 뒤에서 받는다. 다 받기 전에는 첫 화면에 '소리 준비 중'이 보인다
 window.AUDIO = {}; let base;
-function loadBase(){ return base ||= new Promise((res,rej) => { const s = document.createElement('script'); s.src = 'audio.js?v=12'; s.onload = () => { document.querySelector('.loading')?.remove(); res(); }; s.onerror = () => { base = null; s.remove(); rej(new Error('audio')); }; document.head.append(s); }); }
+function loadBase(){ return base ||= new Promise((res,rej) => { const s = document.createElement('script'); s.src = 'audio.js?v=13'; s.onload = () => { document.querySelector('.loading')?.remove(); res(); }; s.onerror = () => { base = null; s.remove(); rej(new Error('audio')); }; document.head.append(s); }); }
 const soundReady = () => !!AUDIO.k_hi;
 let more; async function loadMore(){ await loadBase(); return more ||= new Promise((res,rej) => { const s = document.createElement('script'); s.src = 'audio-speak.js?v=4'; s.onload = res; s.onerror = () => { more = null; s.remove(); rej(new Error('audio-speak')); }; document.head.append(s); }); }
 (function get(n){ loadMore().catch(() => { if (n < 6) setTimeout(get, 3000, n+1); }); })(0);   // 인터넷이 끊기면 다시 받는다
@@ -232,7 +234,27 @@ async function buf(k){
   if (bufs[k]) return bufs[k];
   if (!AUDIO[k]) await loadBase(); if (!AUDIO[k]) await loadMore();
   const s = atob(AUDIO[k]), u = new Uint8Array(s.length); for (let i=0;i<s.length;i++) u[i]=s.charCodeAt(i);
-  return bufs[k] = await new Promise((r,j)=>ctx.decodeAudioData(u.buffer, r, j));
+  return bufs[k] = loud(await new Promise((r,j)=>ctx.decodeAudioData(u.buffer, r, j)));
+}
+// 말마다 크기가 달라(가장 큰 차이 10dB) 어떤 말은 작게 들렸다. 귀에 들리는 크기를 모두 똑같이 맞추고, 튀는 부분만 눌러 찢어지지 않게 한다
+function loud(b){
+  const x = b.getChannelData(0), h = Math.round(b.sampleRate*.02), q = Math.round(b.sampleRate*.002), TOP = .9;
+  const size = () => { const e = []; for (let i=0;i+h<=x.length;i+=h){ let s = 0; for (let j=i;j<i+h;j++) s += x[j]*x[j]; e.push(s/h); } const m = Math.max(...e), on = e.filter(v => v > m*.02); return Math.sqrt(on.reduce((a,v)=>a+v,0)/on.length); };
+  for (let n=0;n<5;n++){
+    const up = Math.min(4, .29/size()); if (!(up > 0) || n && up < 1.03) break;
+    const N = Math.ceil(x.length/q)+1, need = new Float32Array(N).fill(1); for (let i=0;i<x.length;i++){ const v = Math.abs(x[i]*up), k = i/q|0; if (v*need[k] > TOP) need[k] = TOP/v; }
+    const low = need.map((_,i) => { let m = 1; for (let j=Math.max(0,i-4);j<=Math.min(N-1,i+4);j++) m = Math.min(m, need[j]); return m; });
+    for (let i=1;i<N;i++) low[i] = Math.min(low[i], low[i-1]+(1-low[i-1])*.05);   // 누른 뒤에는 천천히 돌아온다
+    const g = low.map((_,i) => { let t = 0, c = 0; for (let j=Math.max(0,i-3);j<=Math.min(N-1,i+3);j++){ t += low[j]; c++; } return t/c; });
+    for (let i=0;i<x.length;i++){ const k = i/q|0, f = i/q-k; x[i] = Math.max(-TOP, Math.min(TOP, x[i]*up*(g[k]*(1-f)+g[Math.min(N-1,k+1)]*f))); }
+  }
+  return b;
+}
+// 대신 쓰는 재생기도 같은 크기로 들리게, 맞춰 둔 소리를 그대로 건넨다
+function wavUrl(b){
+  const x = b.getChannelData(0), v = new DataView(new ArrayBuffer(44+x.length*2)), t = (o,s) => [...s].forEach((c,i) => v.setUint8(o+i, c.charCodeAt(0)));
+  t(0,'RIFF'); v.setUint32(4,36+x.length*2,true); t(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,b.sampleRate,true); v.setUint32(28,b.sampleRate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); t(36,'data'); v.setUint32(40,x.length*2,true);
+  for (let i=0;i<x.length;i++) v.setInt16(44+i*2, Math.max(-1,Math.min(1,x[i]))*32767, true); return URL.createObjectURL(new Blob([v],{type:'audio/wav'}));
 }
 let talkId = 0, talker = 0;   // 새 소리가 시작되면 앞의 말은 이어지지 않는다
 let quietAt = 0;   // 앱 소리가 마지막으로 끝난 때
@@ -240,7 +262,7 @@ function cut(){ if (cur) quietAt = performance.now(); if (spare && !spare.paused
 function hush(){ talkId++; talker = 0; cut(); document.querySelectorAll('.momo').forEach(m=>m.classList.remove('talk')); }
 async function playBuf(b, k){
   cut(); const id = talkId; await awake(); if (id !== talkId) return;
-  const c = ctx, n = c.createBufferSource(), t0 = c.currentTime; n.buffer = b; n.connect(k ? out : c.destination); cur = n; n.start();   // 아이 목소리는 키우는 장치를 거치지 않아 잡음이 커지지 않는다
+  const c = ctx, n = c.createBufferSource(), t0 = c.currentTime; n.buffer = b; n.connect(c.destination); cur = n; n.start();   // 효과음(out)과 길이 달라, 딩동 소리가 나도 말소리가 눌려 작아지지 않는다
   const stuck = await new Promise(r => {
     n.onended = () => r(false); setTimeout(() => r(false), b.duration*1000+900);   // 놀이가 멈추지 않게 시간 제한을 둔다
     setTimeout(() => { if (cur === n && c.currentTime-t0 < .05) r(true); }, 350);   // 장치가 켜진 척하고 멈춰 있는 경우
@@ -248,7 +270,7 @@ async function playBuf(b, k){
   if (cur === n) cur = null; quietAt = performance.now();
   if (!stuck || id !== talkId) return;
   stale = dead = true; try { n.stop(); } catch {}
-  if (k && spare) await new Promise(r => { spare.src = 'data:audio/mp4;base64,'+AUDIO[k]; spare.onended = spare.onpause = spare.onerror = r; setTimeout(r, b.duration*1000+900); spare.play().catch(r); });
+  if (k && spare) await new Promise(r => { const url = wavUrl(b); setTimeout(() => URL.revokeObjectURL(url), b.duration*1000+3000); spare.src = url; spare.volume = 1; spare.onended = spare.onpause = spare.onerror = r; setTimeout(r, b.duration*1000+900); spare.play().catch(r); });
 }
 function tone(f, t, d, type='sine', g=.16, to){
   if (!ctx) return; const o = ctx.createOscillator(), v = ctx.createGain(), n = ctx.currentTime+t;
@@ -406,7 +428,7 @@ async function sayNow(w, row, first){
 }
 
 const TIMES = 5;   // 한 글자를 쓰는 횟수
-async function traceOne(ch, demo, nth = 0){
+async function traceOne(ch, demo, nth = 0, w){   // w: 다 쓰면 들려줄 단어
   stage.innerHTML = ''; stage.append(el(`<div class="times" aria-label="${TIMES}번 중 ${nth+1}번째">${Array.from({length:TIMES},(_,i)=>`<i class="${i<nth?'on':i===nth?'now':''}">${i<nth?'⭐':i+1}</i>`).join('')}</div>`));
   const d = STROKES[ch], color = vowel(ch) ? 'var(--vowel)' : 'var(--ink)';
   const wrap = el(`<div class="trace"><svg viewBox="-6 0 112 152">
@@ -455,12 +477,14 @@ async function traceOne(ch, demo, nth = 0){
     };
   });
   ok(); fx.yes(); anim(wrap,'hop'); const c = ch.toLowerCase(); stage.querySelector('.times .now').outerHTML = '<i class="on">⭐</i>';
-  if (nth < TIMES-1){ await say('p_'+c); await wait(150); } else { await say('n_'+c, 150, 'p_'+c); await wait(250); }
+  // 한 번 쓸 때마다 글자 소리 다음에 단어를 그림과 함께 들려준다
+  await say(...(nth < TIMES-1 ? [] : ['n_'+c, 150]), 'p_'+c); wrap.append(el(`<div class="wrote card in">${art(w[1])}${wordArt(w[0])}</div>`)); await say(GAP, 'w_'+w[0]); await wait(700);
 }
-async function trace(c, demo=true){
+async function trace(c, demo=true, ws = WORDS[c].slice(0,3)){
+  const list = [...ws, ...WORDS[c].filter(w => !ws.includes(w))];   // 이번 판의 단어 셋부터, 소문자·대문자 열 번에 단어 열 개
   frame(); replay = () => say('p_'+c); const intro = say('k_trace'); poke(intro);
-  for (let i=0;i<TIMES;i++) await traceOne(c, demo && !i, i);
-  poke(say('k_traceBig')); for (let i=0;i<TIMES;i++) await traceOne(c.toUpperCase(), demo && !i, i); await say(cheer());
+  for (let i=0;i<TIMES;i++) await traceOne(c, demo && !i, i, list[i%list.length]);
+  poke(say('k_traceBig')); for (let i=0;i<TIMES;i++) await traceOne(c.toUpperCase(), demo && !i, i, list[(TIMES+i)%list.length]); await say(cheer());
 }
 
 const BCOL = ['#FF9FB2','#FFD45C','#8FD6A0','#A9B8F5','#FFB37A'];
@@ -590,7 +614,9 @@ function openMic(){
     finally { opening = null; }
   })();
 }
-function closeMic(){ if (!mike) return; const m = mike; mike = null; try { m.src.disconnect(); m.sp.disconnect(); } catch {} m.st.getTracks().forEach(t=>t.stop()); try { navigator.audioSession.type = 'playback'; } catch {} stale = true; }
+function closeMic(){ if (!mike) return; const m = mike; mike = null; try { m.src.disconnect(); m.sp.disconnect(); } catch {} m.st.getTracks().forEach(t=>t.stop()); try { navigator.audioSession.type = 'playback'; } catch {}
+  // 마이크를 끄면 작아졌던 아이패드 소리가 돌아오도록 소리 장치를 바로 새로 연다
+  if (ctx && !document.hidden && navigator.userActivation?.isActive){ const old = ctx; cut(); openCtx(); ctx.resume().catch(()=>{}); setTimeout(() => old.close().catch(()=>{}), 4000); } else stale = true; }
 const level = f => { let s = 0; for (const v of f) s += v*v; return Math.sqrt(s/f.length); };
 const pct = (a, p) => [...a].sort((x,y)=>x-y)[Math.floor((a.length-1)*p)] || 0;
 // 말이 끝나면 저절로 멈춘다. ms는 가장 길게 기다리는 시간. 목소리가 없으면 null
@@ -634,7 +660,7 @@ function tidyVoice(x, rate){
 }
 // 마이크를 누르고 말하면 아이 목소리를 그대로 들려주고, 이어서 원래 소리를 들려준다.
 // 몇 번이든 다시 말할 수 있고, 한 번 말하고 나면 다음 버튼이 커지며 반짝인다.
-async function micTurn(m, bot, key, heard){   // heard: 아이가 말한 뒤 할 일
+async function micTurn(m, bot, key, heard, auto){   // heard: 아이가 말한 뒤 할 일. auto: 말하고 나면 저절로 넘어간다
   const mic = el(`<button class="big mic in" style="width:118px;height:118px" aria-label="말하기">${I.mic}</button>`), nx = el(`<button class="rnd" style="transition:.3s" aria-label="다음">${I.next}</button>`);
   bot.append(mic, nx); const ok = guard(); let busy = false, over = false, calls = 0, quiet = 0, t;
   const nag = () => { clearTimeout(t); t = setTimeout(() => { try { ok(); } catch { return; } if (held){ nag(); return; } if (over || busy || calls >= 2) return; calls++; poke(say('k_mic', 250, key)); nag(); }, 9000); };
@@ -652,6 +678,7 @@ async function micTurn(m, bot, key, heard){   // heard: 아이가 말한 뒤 할
         if (!b && !quiet++){ await say(200, 'k_quiet', 250, key); busy = false; return; }   // 거의 안 들렸으면 한 번만 다시 권한다
         if (b){ S.sp.said++; spoke = true; save(); } heard?.(); if (b){ await wait(150); if (over) return; await playBuf(b); await release(); } ok(); if (over) return; if (m) anim(m,'hop');
         await say(300, key); if (over) return; fx.yes(); Object.assign(nx.style, {width:'92px', height:'92px', background:'var(--sun)'}); nx.classList.add('glow');
+        if (auto && b){ await wait(500); if (!over) nx.onclick(); return; }
       } catch(e){
         if (e === STOP) return rej(e); if (over) return;
         mic.classList.remove('rec'); mic.style.opacity = 1; nx.classList.add('glow');
@@ -685,14 +712,23 @@ function phraseArt(i, cls=''){
 }
 const firstSound = i => 'p_'+PHRASES[i][3][0].toLowerCase();
 const picP = i => el(`<button class="pic card in" aria-label="${PHRASES[i][0]}">${PHRASES[i][1]}</button>`);
+// 같은 말을 여러 번 되풀이해 따라 읽는다. 다 읽으면 학교에서 꼭 써 보자고 말해 준다
+async function sayTimes(i, pic, bot, n){
+  const dots = el('<div class="times"></div>'); bot.before(dots);
+  for (let k = 0; k < n; k++){
+    dots.innerHTML = Array.from({length:n}, (_,j) => `<i class="${j<k?'on':j===k?'now':''}">${j<k?'⭐':j+1}</i>`).join(''); dots.setAttribute('aria-label', `${n}번 중 ${k+1}번째`); bot.innerHTML = '';
+    const lead = !k ? [] : [fresh(k === n-1 ? ['k_schrep3','k_schrep4'] : ['k_schrep1','k_schrep2']), 250, k === 1 && n > 2 ? 'sl_'+i : 's_'+i]; poke(say(...(k ? lead : ['k_mic'])));   // 말이 끝나기 전에도 바로 누르고 말할 수 있다
+    await micTurn(pic, bot, 's_'+i, null, k < n-1); fx.yes();
+  }
+  dots.innerHTML = '<i class="on">⭐</i>'.repeat(n); await say(cheer(), 200, fresh(PHRASES[i][4] === 'teacher' ? ['k_hear1','k_hear2'] : many('k_use',4)));
+}
 async function phMeet(i, intro){
   S.ph.open = Math.max(S.ph.open, i+1); P(i).t = S.ph.n; save();
   frame(); const pic = picP(i), bot = el('<div class="row" style="min-height:118px"></div>');
   stage.append(tag(i), pic, phraseArt(i), el(`<div class="ko">${PHRASES[i][2]}</div>`), bot);
   const ask = () => { anim(pic,'hop'); return say('s_'+i); }; replay = ask; pic.onclick = () => poke(ask());
   // 뜻 → 영어 → 첫소리 → 천천히 → 보통 빠르기
-  await say(...(intro ? ['k_school',250] : []), 'k_w'+PHRASES[i][4], 250, 'sk_'+i, 300); await ask(); await say(500, firstSound(i), 250, firstSound(i), 350, 'sl_'+i, 600, 's_'+i, 300); poke(say('k_mic'));
-  await micTurn(pic, bot, 's_'+i); fx.yes(); await say(cheer());
+  await say(...(intro ? ['k_school',250] : []), 'k_w'+PHRASES[i][4], 250, 'sk_'+i, 300); await ask(); await say(500, firstSound(i), 250, firstSound(i), 350, 'sl_'+i, 600, 's_'+i, 300); await sayTimes(i, pic, bot, 2);
 }
 async function phPick(list){
   for (const [r,i] of list.entries()){
@@ -741,15 +777,15 @@ async function repeatOne(i, at){
   trailN = 0; frame(); app.querySelector('.bar button').onclick = () => school(at);
   const pic = picP(i), bot = el('<div class="row" style="min-height:118px"></div>'), ask = () => { anim(pic,'hop'); return say('s_'+i); }, before = S.sp.said, tap = S.ph.tap ||= [];
   stage.append(tag(i), pic, phraseArt(i), el(`<div class="ko">${PHRASES[i][2]}</div>`), bot); replay = ask; pic.onclick = () => poke(ask());
-  await say('sk_'+i, 300, 's_'+i, 400, 'sl_'+i, 400, 's_'+i, 250); poke(say('k_mic')); await micTurn(pic, bot, 's_'+i);
+  await say('sk_'+i, 300, 's_'+i, 400, 'sl_'+i, 400, 's_'+i, 250); await sayTimes(i, pic, bot, 3);
   if (S.sp.said === before && S.micOk) return school(at);   // 말하지 않고 넘기면 별은 없다
-  fx.yes(); await say(cheer()); if (tap.includes(i) || (S.ph.last||[]).includes(i)) return school(at);
+  if (tap.includes(i) || (S.ph.last||[]).includes(i)) return school(at);
   tap.push(i); save(); if (tap.length < 5) return school(at);
   S.ph.last = tap; S.ph.tap = []; save(); lastPlay = [schoolPlan, () => school()]; await reward(() => school());
 }
 function school(at = 0){
   const g = sub('학교 말'), got = () => (S.ph.tap ||= []), bar = el('<div class="trail five"></div>'), draw5 = () => { bar.innerHTML = [0,1,2,3,4].map(i => `<i class="${i === got().length ? 'now' : ''}">${i < got().length ? '⭐' : ''}</i>`).join('') + '<b style="font-size:26px">🎁</b>'; bar.setAttribute('aria-label', `학교 말 ${got().length} / 5`); }, top = el(`<div class="row home" style="padding:4px 0 18px"><button class="pill" style="background:var(--sun)"><em>▶️</em>놀기 🎁</button><button class="pill"><em>👂</em>계속 듣기</button></div>`);
-  g.before(top, bar); draw5(); const g0 = top.parentNode, left = 5-got().length; poke(say(left < 5 ? 'k_schmore'+left : 'k_schgift')); if (at) setTimeout(() => { g0.scrollTop = at; }, 0); top.children[0].onclick = () => run(()=>session(schoolPlan, () => school())); top.children[1].onclick = () => run(listen);
+  g.before(top, bar); draw5(); const g0 = top.parentNode, left = 5-got().length; poke(left < 5 ? say('k_schmore'+left) : say(fresh(many('k_sch',3)), 250, 'k_schgift')); if (at) setTimeout(() => { g0.scrollTop = at; }, 0); top.children[0].onclick = () => run(()=>session(schoolPlan, () => school())); top.children[1].onclick = () => run(listen);
   const gs = Object.fromEntries(['teacher','friend','me'].map(k => { const d = el('<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>'); g.before(el(`<h2 class="who ${k}">${WHO[k]}</h2>`), d); return [k,d]; })); g.remove();
   PHRASES.forEach((p,i) => { const b = el(`<button class="pcard card ${i<S.ph.open?'':'later'}" aria-label="${p[0]}">${p[1]}<small>${p[2]}</small></button>`); b.insertBefore(phraseArt(i,'sm'), b.lastChild);
     if (got().includes(i)) b.classList.add('heard');
@@ -767,7 +803,7 @@ function nextLetter(){
 let lastSet = [];
 function plan(){
   const c = nextLetter(), isNew = !S.met.includes(c);
-  const ws = trio(c); return [()=>meet(c,isNew,false,ws), ()=>trace(c,isNew), ()=>game(true), ()=>quiz3(ws.map(wordItem)), ()=>game()];
+  const ws = trio(c); return [()=>meet(c,isNew,false,ws), ()=>trace(c,isNew,ws), ()=>game(true), ()=>quiz3(ws.map(wordItem)), ()=>game()];
 }
 // 놀이는 앞의 두 번과 겹치지 않게 고른다
 function game(check){   // check: 글자를 아는지 확인하는 놀이
@@ -906,7 +942,7 @@ function letterHome(c, hit){
   const snd = () => { anim(top,'hop'); return say('n_'+c, 200, 'p_'+c, 200, 'p_'+c); }; top.onclick = () => poke(snd()); replay = snd;
   WORDS[c].forEach(w => { const b = picBtn(w); b.onclick = () => { anim(b,'hop'); poke(say('w_'+w[0])); }; row.append(b); });
   const acts = el(`<div class="row"><button class="pill" style="background:var(--sun)"><em>▶️</em>놀기</button><button class="pill" style="background:var(--sun)"><em>🎤</em>말하기</button><button class="pill"><em>🔤</em>다른 글자</button></div>`), [p,m,o] = acts.children;
-  p.onclick = () => run(()=>session(() => { const ws = trio(c); return [()=>meet(c,isNew,true,ws), ()=>trace(c,isNew), ()=>game(true), ()=>quiz3(ws.map(wordItem))]; }, back, plan));
+  p.onclick = () => run(()=>session(() => { const ws = trio(c); return [()=>meet(c,isNew,true,ws), ()=>trace(c,isNew,ws), ()=>game(true), ()=>quiz3(ws.map(wordItem))]; }, back, plan));
   m.onclick = () => run(()=>session(() => { S.now = c; const a = trio(c).map(wordItem), b = trio(c).map(wordItem); if (!S.met.includes(c)) S.met.push(c); save(); const one = (it,k) => ()=>speakOne(it, {say: k ? null : 'k_speak'}); return [...a.map(one), ()=>quiz3(a), ...b.map((it,k)=>one(it,k+3)), ()=>quiz3(b)]; }, back, plan));
   o.onclick = board; stage.append(top, row, acts); poke(hit ? say('k_recyes', 200, 'n_'+c, 200, 'p_'+c, 200, 'p_'+c) : snd());
 }
@@ -945,13 +981,16 @@ function recommend(){
   return S.rec = pool[rnd(pool.length)];
 }
 const tapped = c => { S.picks = [...(S.picks||[]), c].slice(-8); (S.tap ||= {})[c] = (S.tap[c]||0)+1; save(); };   // 글자를 누른 횟수: 적게 누른 글자를 먼저 권한다
-function suggest(){
+// 다른 글자보다 훨씬 많이 누른 글자인가. 한 번 알려 준 뒤에는 세 번 더 누를 때까지 다시 말하지 않는다
+const tooMuch = c => { const n = S.tap?.[c]||0, avg = ORDER.reduce((a,x) => a+(x === c ? 0 : S.tap?.[x]||0), 0)/25; return n >= 5 && n >= avg+4 && n >= (S.told?.[c]||0)+3; };
+function suggest(much){   // much: 너무 많이 누른 글자
   const c = recommend(); recd = c; save(); document.querySelector('.rec')?.remove(); document.querySelectorAll('.cell.glow').forEach(x => x.classList.remove('glow'));
-  const r = el(`<button class="rec card in" aria-label="추천 글자 ${c}">${momo('88px')}<span>이번에는 이 알파벳!</span>${glyph(c.toUpperCase())}${glyph(c)}</button>`); r.onclick = () => choose(c); document.querySelector('.scroll').prepend(r);
-  document.querySelector(`.cell[data-c="${c}"]`)?.classList.add('glow'); document.querySelector('.scroll').scrollTop = 0; poke(say(fresh(['k_rec','k_rec2']), 200, 'n_'+c));
+  const r = el(`<button class="rec card in" aria-label="추천 글자 ${c}">${momo('88px')}<span>${much ? `${much.toUpperCase()}는 ${S.tap[much]}번 눌렀어!<br>골고루 공부하자!` : '이번에는 이 알파벳!'}</span>${glyph(c.toUpperCase())}${glyph(c)}</button>`); r.onclick = () => choose(c); document.querySelector('.scroll').prepend(r);
+  document.querySelector(`.cell[data-c="${c}"]`)?.classList.add('glow'); document.querySelector('.scroll').scrollTop = 0; if (much) anim(document.querySelector(`.cell[data-c="${much}"]`), 'hop'); poke(say(fresh(much ? ['k_much1','k_much2'] : ['k_rec','k_rec2']), 200, 'n_'+c));
 }
 function choose(c){
   const hit = c === recd, asked = recd !== null; tapped(c);
+  if (!asked && tooMuch(c)){ (S.told ||= {})[c] = S.tap[c]; save(); suggest(c); return; }
   if (!asked && stuckOn()){ suggest(); return; }
   recd = null; letterHome(c, hit);
 }
@@ -965,7 +1004,11 @@ function nudge(){
   if (document.querySelector('.ten')){ document.querySelector('.ten + .row .pill').classList.add('glow'); return speak('k_idlep'); }
   if (document.querySelector('.pcard')) return speak('k_schgift');
   if (!document.querySelector('.home h1')) return;
-  document.querySelector('.nudge')?.remove(); const c = recommend(); save();
+  document.querySelector('.nudge')?.remove(); S.ng = (S.ng||0)+1;
+  if (S.ng % 2 === 0){   // 글자와 학교 말을 번갈아 권한다
+    save(); const b = el(`<button class="nudge card in" aria-label="학교 말 공부하기">${momo('76px')}<span>학교 말 같이 공부하자!</span><b style="font-size:58px">🏫</b></button>`); b.onclick = () => school(); app.append(b); return speak(fresh(['k_schcall1','k_schcall2']));
+  }
+  const c = recommend(); save();
   const b = el(`<button class="nudge card in" aria-label="추천 글자 ${c}">${momo('76px')}<span>이 알파벳을 눌러 봐!</span>${glyph(c.toUpperCase())}${glyph(c)}</button>`);
   b.onclick = () => { tapped(c); letterHome(c); document.querySelector('.ten + .row .pill').click(); };   // 누르면 바로 공부가 시작된다
   app.append(b); speak(fresh(['k_idle1','k_idle2','k_idle3']), 200, 'n_'+c);
@@ -1021,9 +1064,9 @@ function parent(){
   const nxt = ORDER[(S.at+1)%26], wd = Object.entries(S.words), good = wd.filter(([,x])=>x.ok>=3 && x.ok>x.no).map(x=>x[0]), hard = wd.filter(([,x])=>x.no>=2 && x.no>=x.ok).map(x=>x[0]);
   const p = el(`<div class="parent"><div><h2>부모님 화면</h2><p>하루 한두 판이면 충분합니다. 쓰기와 말하기가 많아 한 판은 7분쯤이고, 별 세 개를 모으면 저절로 다음 단계가 시작됩니다. 쉬려면 왼쪽 위 집 버튼을 누르세요. 누를 때마다 다음 글자가 나오고, 놀이에는 전에 배운 글자도 섞여 나옵니다.</p>
   <h3>최근 7일 (논 판 수)</h3><div class="week">${wk.map(([d,n])=>`<div>${d}<b>${n}</b></div>`).join('')}</div>
-  <h3>뗀 글자 ${doneAll().length} / 26 · 만난 글자 ${k.length}</h3>${k.length?`<p>누르면 소리가 납니다. 분홍은 더 연습할 글자, 초록은 잘 아는 글자입니다.</p><div class="lv">${k.map(c=>{const l=L(c);return `<button data-c="${c}" class="l${done(c)?3:l.st<2?1:2}">${c.toUpperCase()}${c}<small>맞음 ${l.ok} · 틀림 ${l.no}</small></button>`}).join('')}</div>`:'<p>아직 시작 전입니다.</p>'}
+  <h3>뗀 글자 ${doneAll().length} / 26 · 만난 글자 ${k.length}</h3>${k.length?`<p>누르면 소리가 납니다. 분홍은 더 연습할 글자, 초록은 잘 아는 글자입니다.</p><div class="lv">${k.map(c=>{const l=L(c);return `<button data-c="${c}" class="l${done(c)?3:l.st<2?1:2}">${c.toUpperCase()}${c}<small>맞음 ${l.ok} · 틀림 ${l.no}<br>누름 ${S.tap?.[c]||0}번</small></button>`}).join('')}</div>`:'<p>아직 시작 전입니다.</p>'}
   <h3>단어</h3><p>잘 아는 단어: ${good.join(', ')||'아직 없음'}<br>더 연습할 단어: ${hard.join(', ')||'없음'}</p>
-  <h3>학교 말 ${S.ph.open} / ${PHRASES.length}</h3><p>첫 화면의 학교 말 버튼에서 합니다. 놀 때마다 새 말이 세 개씩 나오고, 전에 배운 말도 두 개 섞여 나옵니다. 한 판을 끝내거나, 목록에서 서로 다른 말 다섯 개를 따라 말하면 스티커를 받습니다.<br>아침 준비 시간이나 차 안에서는 <b>학교 말 → 계속 듣기</b>를 틀어 두세요. 화면이 꺼지면 소리도 멈춥니다.<br>${S.ph.open ? '배운 말: '+opened().map(i=>PHRASES[i][0]).join(' ') : ''}</p>
+  <h3>학교 말 ${S.ph.open} / ${PHRASES.length}</h3><p>첫 화면의 학교 말 버튼에서 합니다. 놀 때마다 새 말이 세 개씩 나오고, 전에 배운 말도 두 개 섞여 나옵니다. 한 판을 끝내거나, 목록에서 서로 다른 말 다섯 개를 따라 말하면 스티커를 받습니다. 목록에서 고른 말은 세 번씩, 놀기의 새 말은 두 번씩 따라 읽습니다.<br>아침 준비 시간이나 차 안에서는 <b>학교 말 → 계속 듣기</b>를 틀어 두세요. 화면이 꺼지면 소리도 멈춥니다.<br>${S.ph.open ? '배운 말: '+opened().map(i=>PHRASES[i][0]).join(' ') : ''}</p>
   <h3>말하기 ${S.sp.lv}단계 · 지금까지 ${S.sp.said}번 말함</h3><p>낱말 → 두 낱말 → 짧은 문장 → 학교 말 → 묻고 대답하기 순서입니다. 셋을 하나씩 말한 뒤 그 셋으로 중간 평가를 하고, 다음 셋도 똑같이 합니다. 네 판을 하면 저절로 다음 단계로 올라가고, 원하는 단계를 눌러 바로 할 수도 있습니다.<br>앱이 발음이 맞는지 채점하지는 않습니다. 아이가 자기 목소리와 원래 소리를 견주어 듣습니다.</p>
   <h3>다시 하고 싶은 글자</h3><p>첫 화면의 <b>글자 고르기</b>에서 A나 B를 누르면 그 글자만 다시 할 수 있습니다. 원래 순서는 그대로 이어집니다.</p>
   <h3>스티커</h3><p>한 판을 끝낼 때마다 하나씩 받습니다. 열 개마다 모모를 꾸미는 선물이 나오고, 1권 67개를 다 모으면 스티커 놀이터와 2권이 열립니다.</p>
