@@ -19,6 +19,8 @@ for n,L in (('2',d['TWO']),('3',d['SENT'])):
 for i,x in enumerate(d['TALK']):jobs+=[(f'v5q_{i}',EN,x[0],'-8%','+0Hz'),(f'v5a_{i}',EN,x[1],'-14%','+0Hz'),(f'vk5_{i}',KO,x[3],'-4%','+0Hz')]
 # 글자마다 넷째 단어부터는 audio-speak.js에 담는다
 LATE={'w_'+x[0] for v in d['WORDS'].values() for x in v[3:]}-{'w_'+x[0] for v in d['WORDS'].values() for x in v[:3]}-{'w_'+x[0] for x in d['CVC']}
+import re
+LATE|={k for k in ['k_'+x for x in d['SAY_KO']]+['e_'+x for x in d['SAY_EN']] if re.fullmatch(r'k_(c|v|go|love|dare|done)\d+|k_again\d+|e_l\d+',k)}   # 칭찬 백 가지도 뒤에 받는다
 jobs+=[(f'vs_{i}',EN,x[0].upper()+x[1:]+'.','-18%','+0Hz') for i,x in enumerate(d['NAMES'])]
 jobs+=[('e_'+k,EN,t,'+0%','+0Hz') for k,t in d['SAY_EN'].items()]
 jobs+=[('k_'+k,KO,t,'-4%','+0Hz') for k,t in d['SAY_KO'].items()]
