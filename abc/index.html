@@ -140,7 +140,7 @@ h2.who{display:table;margin:22px auto 12px}
 .lvl i{font-style:normal;font-size:24px;white-space:nowrap}.lvl u{text-decoration:none;filter:grayscale(1) opacity(.3)}.lvl u.on{filter:none}.lvl s{width:52px;height:52px}.lvl s svg{width:100%;height:100%}.lvl.now{background:var(--sun);box-shadow:0 6px 0 var(--sun2)}
 @media (max-width:600px){.lvl{grid-template-columns:44px 44px 1fr 40px;padding:8px 12px}.lvl b{width:40px;height:40px;font-size:22px}.lvl em{font-size:34px}.lvl i{grid-column:3;grid-row:2;font-size:17px}.lvl s{width:36px;height:36px;grid-column:4;grid-row:1}}
 .phrase.ask{width:auto}.phrase.ask .word{height:min(8vh,8vw,60px)}
-.micmsg{font-size:15px;font-weight:700;background:var(--card);border-radius:14px;padding:8px 16px;text-align:center}
+.micmsg .btn{margin:10px auto 2px;display:block;background:var(--ink);color:#fff;border-radius:16px;padding:14px 26px;font-size:20px;font-weight:900}.micmsg small{display:block;margin-top:4px;opacity:.6;font-size:12px}.micmsg{max-width:min(92vw,620px);line-height:1.5;font-size:16px;font-weight:700;background:var(--card);border-radius:14px;padding:8px 16px;text-align:center}
 .ko{font-size:min(6vw,32px);font-weight:800;background:var(--card);border-radius:20px;padding:8px 20px}
 /* 부모 */
 .parent{background:var(--card);position:absolute;inset:0;z-index:20;overflow-y:auto;touch-action:pan-y;padding:calc(env(safe-area-inset-top) + 18px) 20px 50px;font-size:16px;line-height:1.55}
@@ -225,7 +225,7 @@ function unlock(e){
 }
 function openCtx(){
     stale = dead = false; ctx = new (window.AudioContext||window.webkitAudioContext)();
-    try { navigator.audioSession.type = mike ? 'play-and-record' : 'playback'; } catch {}   // 무음 스위치가 켜져 있어도 들리게
+    try { navigator.audioSession.type = mike || opening ? 'play-and-record' : 'playback'; } catch {}   // 무음 스위치가 켜져 있어도 들리게
     ctx.onstatechange = () => { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden) ctx.resume().catch(()=>{}); };   // 다른 소리에 끊기면 바로 다시 켠다
     // 효과음의 길
     const g = ctx.createGain(), c = ctx.createDynamicsCompressor(), v = ctx.createGain(); v.gain.value = .5; g.gain.value = 2; c.threshold.value = -14; c.ratio.value = 12; c.attack.value = .002; c.release.value = .12; g.connect(c).connect(v).connect(ctx.destination); out = g; tail = v;
@@ -654,12 +654,34 @@ function tapMic(){
   m.src.connect(m.sp); m.sp.connect(c.destination);
 }
 const micLive = () => mike && mike.st.getAudioTracks()[0]?.readyState === 'live';
+const denied = e => /NotAllowed|Security/.test(e?.name||'') || !navigator.mediaDevices;
+// 허락 말고 다른 까닭으로 끊기면 마이크를 새로 켜고 한 번 더 듣는다. 아이에게는 아무 문구도 보이지 않는다
+async function recordSafe(ms, started){
+  try { return await record(ms, started); }
+  catch(e){ if (e === STOP || denied(e) || document.hidden) throw e; closeMic(); await new Promise(r => setTimeout(r, 300)); return record(ms, started); }
+}
+const clearMicMsg = () => document.querySelectorAll('.micmsg').forEach(x => x.remove());
+// 마이크가 안 될 때 부모님에게 까닭과 다시 켜는 단추를 보여 준다
+function micHelp(e, after){
+  clearMicMsg(); const no = !navigator.mediaDevices, d = denied(e);
+  const t = no ? '여기서는 마이크를 쓸 수 없어요. <b>Safari</b>에서 이 앱을 열어 주세요.'
+    : d ? '마이크가 허용되지 않았어요. 아래 단추를 누르고 <b>허용</b>을 눌러 주세요.<br>그래도 안 되면 <b>아이패드 설정 → 앱 → Safari → 마이크 → 허용</b>'
+    : '마이크가 잠깐 끊겼어요. 아래 단추를 눌러 주세요.';
+  const box = el(`<div class="micmsg">부모님: ${t}${no ? '' : '<br><button class="btn">🎤 마이크 다시 켜기</button>'}<small>${e?.name||'Error'}</small></div>`);
+  const b = box.querySelector('button'); if (b) b.onclick = async () => {
+    b.disabled = true; const t0 = performance.now();
+    try { await openMic(); clearMicMsg(); }
+    catch(x){ if (denied(x) && performance.now()-t0 < 700) return location.reload(); micHelp(x, after); }   // 묻지도 않고 막히면, 페이지를 새로 열어야 아이패드가 다시 물어본다
+  };
+  after.after(box);
+}
 function openMic(){
   if (micLive()){ if (mike.c !== ctx) tapMic(); return Promise.resolve(mike); }
   return opening ||= (async () => {
     try {
       try { navigator.audioSession.type = 'play-and-record'; } catch {}
-      const st = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:true, autoGainControl:false}});
+      const ask = a => navigator.mediaDevices.getUserMedia({audio:a});
+      const st = await ask({echoCancellation:false, noiseSuppression:true, autoGainControl:false}).catch(e => { if (denied(e)) throw e; try { navigator.audioSession.type = 'play-and-record'; } catch {} return ask(true); });   // 허락 문제가 아니면 가장 단순하게 한 번 더
       if (document.hidden){ st.getTracks().forEach(t=>t.stop()); throw new Error('hidden'); }
       mike = {st}; if (!S.micOk){ S.micOk = 1; save(); }
       // 마이크가 켜지면 아이패드의 소리 설정이 바뀐다. 옛 장치를 그대로 쓰면 지직거리므로 새로 연다
@@ -726,7 +748,7 @@ async function micTurn(m, bot, key, heard, auto){   // heard: 아이가 말한 �
     mic.onclick = async () => {
       if (busy) return; busy = true; clearTimeout(t); hush(); if (!micLive()) mic.style.opacity = .4; nx.classList.remove('glow');
       try {
-        const b = await record(/^(s|v3|v5)/.test(key) ? 3000 : 2200, () => { mic.style.opacity = 1; mic.classList.add('rec'); }); ok(); if (over) return;
+        const b = await recordSafe(/^(s|v3|v5)/.test(key) ? 3000 : 2200, () => { clearMicMsg(); mic.style.opacity = 1; mic.classList.add('rec'); }); ok(); if (over) return;
         if (held){ mic.classList.remove('rec'); await release(); ok(); busy = false; nag(); return; }   // 붙잡는 동안 녹음된 것은 버린다
         mic.classList.remove('rec');
         if (!b && !quiet++){ await say(200, 'k_quiet', 250, key); busy = false; return; }   // 거의 안 들렸으면 한 번만 다시 권한다
@@ -736,7 +758,7 @@ async function micTurn(m, bot, key, heard, auto){   // heard: 아이가 말한 �
       } catch(e){
         if (e === STOP) return rej(e); if (over) return;
         mic.classList.remove('rec'); mic.style.opacity = 1; nx.classList.add('glow');
-        if (!bot.parentNode.querySelector('.micmsg')) bot.after(el('<div class="micmsg">부모님: 마이크가 꺼져 있어요. 아이패드 설정에서 이 앱(또는 Safari)의 마이크를 허용해 주세요.</div>'));
+        if (!document.hidden) micHelp(e, bot);
       }
       busy = false;
     };
@@ -1155,8 +1177,8 @@ function playground(at = S.pg||0){
   const ok = guard();
   mic.onclick = async () => {
     if (busy || !last) return; busy = true; hush(); const s = last; if (!micLive()) mic.style.opacity = .4;
-    try { const b = await record(2200, () => { mic.style.opacity = 1; mic.classList.add('rec'); }); ok(); mic.classList.remove('rec'); if (!b) await say('k_quiet', 200, 'vs_'+ALL.indexOf(s)); else { S.sp.said++; spoke = true; save(); await wait(150); await playBuf(b); ok(); await say(300, 'vs_'+ALL.indexOf(s), 200, cheer()); } }
-    catch(e){ if (e === STOP) return; fx.no(); }
+    try { const b = await recordSafe(2200, () => { clearMicMsg(); mic.style.opacity = 1; mic.classList.add('rec'); }); ok(); mic.classList.remove('rec'); if (!b) await say('k_quiet', 200, 'vs_'+ALL.indexOf(s)); else { S.sp.said++; spoke = true; save(); await wait(150); await playBuf(b); ok(); await say(300, 'vs_'+ALL.indexOf(s), 200, cheer()); } }
+    catch(e){ if (e === STOP) return; fx.no(); if (!document.hidden) micHelp(e, scene); }
     mic.classList.remove('rec'); mic.style.opacity = 1; busy = false;
   };
   app.append(bar, scene, tray); poke(say('k_play'));
@@ -1166,6 +1188,7 @@ function parent(){
   const k = known(), wk = Array.from({length:7},(_,i)=>{ const d = new Date(); const k = new Date(Date.parse(today())-(6-i)*864e5); return [ '일월화수목금토'[k.getUTCDay()], S.days[k.toISOString().slice(0,10)]||0 ]; });
   const nxt = ORDER[(S.at+1)%26], wd = Object.entries(S.words), good = wd.filter(([,x])=>x.ok>=3 && x.ok>x.no).map(x=>x[0]), hard = wd.filter(([,x])=>x.no>=2 && x.no>=x.ok).map(x=>x[0]);
   const p = el(`<div class="parent"><div><h2>부모님 화면</h2><p>하루 한두 판이면 충분합니다. 쓰기와 말하기가 많아 한 판은 7분쯤이고, 별 세 개를 모으면 저절로 다음 단계가 시작됩니다. 쉬려면 왼쪽 위 집 버튼을 누르세요. 누를 때마다 다음 글자가 나오고, 놀이에는 전에 배운 글자도 섞여 나옵니다.</p>
+  <h3>마이크</h3><p>아이에게 주기 전에 한 번 눌러 보세요. 아이패드가 물으면 <b>허용</b>을 누르면 됩니다. 매번 묻지 않게 하려면 <b>아이패드 설정 → 앱 → Safari → 마이크</b>에서 <b>허용</b>을 고르세요.</p><button class="btn sub" data-a="mic">🎤 마이크 확인하기</button>
   <h3>최근 7일 (논 판 수)</h3><div class="week">${wk.map(([d,n])=>`<div>${d}<b>${n}</b></div>`).join('')}</div>
   <h3>뗀 글자 ${doneAll().length} / 26 · 만난 글자 ${k.length}</h3>${k.length?`<p>누르면 소리가 납니다. 분홍은 더 연습할 글자, 초록은 잘 아는 글자입니다.</p><div class="lv">${k.map(c=>{const l=L(c);return `<button data-c="${c}" class="l${done(c)?3:l.st<2?1:2}">${c.toUpperCase()}${c}<small>맞음 ${l.ok} · 틀림 ${l.no}<br>누름 ${S.tap?.[c]||0}번</small></button>`}).join('')}</div>`:'<p>아직 시작 전입니다.</p>'}
   <h3>단어</h3><p>잘 아는 단어: ${good.join(', ')||'아직 없음'}<br>더 연습할 단어: ${hard.join(', ')||'없음'}</p>
@@ -1180,6 +1203,7 @@ function parent(){
   <p style="margin-top:20px"><button class="btn" data-a="close">닫기</button></p></div></div>`);
   p.onclick = e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.c){ hush(); poke(say('p_'+b.dataset.c)); }
+    if (b.dataset.a === 'mic'){ clearMicMsg(); b.textContent = '확인하는 중…'; openMic().then(() => { b.textContent = '✅ 마이크가 잘 켜져요'; closeMic(); }, x => { b.textContent = '🎤 다시 확인하기'; micHelp(x, b); }); }
     if (b.dataset.a === 'close'){ p.remove(); home(); }
     if (b.dataset.a === 'next'){ p.remove(); run(()=>session()); }
     if (b.dataset.a === 'reset'){ if (b.dataset.sure){ S = blank(); save(); p.remove(); home(); } else { b.dataset.sure = 1; b.textContent = '정말 지울까요? 한 번 더 누르면 지워집니다'; } }
