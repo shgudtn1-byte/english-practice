@@ -24,8 +24,14 @@ LATE|={k for k in ['k_'+x for x in d['SAY_KO']]+['e_'+x for x in d['SAY_EN']] if
 jobs+=[(f'vs_{i}',EN,x[0].upper()+x[1:]+'.','-18%','+0Hz') for i,x in enumerate(d['NAMES'])]
 jobs+=[('e_'+k,EN,t,'+0%','+0Hz') for k,t in d['SAY_EN'].items()]
 jobs+=[('k_'+k,KO,t,'-4%','+0Hz') for k,t in d['SAY_KO'].items()]
-def ref(r):  # '시편 23:1' -> '시편 23편 1절'
-    k,n=r.split();c,v=n.split(':');return f"{k} {c}{'편' if k=='시편' else '장'} "+'절부터 '.join(v.split('-'))+'절 말씀.'
+def sino(n):  # 41 -> '사십일'. 숫자로 두면 목소리가 '한 장', '마흔한 장'으로 읽는다
+    n=int(n);o='';D=' 일이삼사오육칠팔구'
+    for u,w in ((100,'백'),(10,'십'),(1,'')):
+        q,n=divmod(n,u)
+        if q:o+=('' if q==1 and w else D[q])+w
+    return o
+def ref(r):  # '시편 23:1' -> '시편, 이십삼 편, 일 절 말씀.'
+    k,n=r.split();c,v=n.split(':');return f"{k}, {sino(c)} {'편' if k=='시편' else '장'}, "+'절부터 '.join(map(sino,v.split('-')))+'절 말씀.'
 jobs+=[(f'b_{i}',KO,x[0]+' '+ref(x[1]),'-10%','+0Hz') for i,x in enumerate(d['VERSES'])]   # 성경 말씀은 audio-bible.js에 담는다
 jobs+=[(f'bs_{n}',KO,f"우와, 루카스! {'이틀' if n==2 else '삼 일' if n==3 else str(n)+'일'} 연속으로 공부했어!",'-4%','+0Hz') for n in range(2,51)]   # 연속 기록
 # 이미 있는 소리는 그대로 두고 없는 것만 만든다 (모두 다시: --all)
